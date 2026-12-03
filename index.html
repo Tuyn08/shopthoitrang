@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đẹp và Thơm Boutique - Cửa Hàng Thời Trang Thiết Kế Tự Nhiên</title>
+  <meta name="description" content="Đẹp và Thơm Boutique chuyên cung cấp quần áo thời trang cao cấp từ chất liệu linen, tơ lụa tự nhiên. Đẹp thanh lịch, Thơm thảo mộc.">
+  <link rel="stylesheet" href="/src/css/styles.css">
+</head>
+<body>
+
+  <!-- Announcement Bar -->
+  <div class="announcement-bar">
+    HOTLINE: 028 3622 2206 | ĐỊA CHỈ: 2 TRẦN DOÃN KHANH, ĐA KAO, QUẬN 1, TP. HỒ CHÍ MINH
+  </div>
+
+  <!-- Main Header -->
+  <header class="main-header">
+    <div class="container header-container">
+      
+      <!-- Mobile Hamburger / Left Menu -->
+      <div class="flex-center">
+        <button class="hamburger" id="hamburger-btn" aria-label="Menu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+        
+        <!-- Desktop Navigation links -->
+        <nav class="nav-links">
+          <a href="#" class="nav-link active" data-view="home">Cửa Hàng</a>
+          <a href="#" class="nav-link" data-view="about">Giới Thiệu</a>
+          <a href="#" class="nav-link" data-view="blog">Blog</a>
+        </nav>
+      </div>
+
+      <!-- Center Logo -->
+      <a href="#" class="logo-wrap" data-view="home">
+        <!-- SVG Flower Logo matching the brand concept -->
+        <svg class="logo-svg" viewBox="0 0 100 65" xmlns="http://www.w3.org/2000/svg">
+          <path d="M50 8 C53 22, 68 20, 50 35 C32 20, 47 22, 50 8" fill="none" stroke="#2c3229" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M50 35 C58 43, 72 32, 55 26" fill="none" stroke="#2c3229" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M50 35 C42 43, 28 32, 45 26" fill="none" stroke="#2c3229" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M50 35 C54 44, 58 48, 50 54" fill="none" stroke="#2c3229" stroke-width="1.2" stroke-linecap="round"/>
+          <path d="M50 35 C46 44, 42 48, 50 54" fill="none" stroke="#2c3229" stroke-width="1.2" stroke-linecap="round"/>
+          <circle cx="50" cy="30" r="1.5" fill="#2c3229"/>
+          <circle cx="48" cy="27" r="1" fill="#c5a880"/>
+          <circle cx="52" cy="27" r="1" fill="#c5a880"/>
+        </svg>
+        <span class="logo-text">Đẹp & Thơm</span>
+        <span class="logo-sub">B O U T I Q U E</span>
+      </a>
+
+      <!-- Right Action Icons -->
+      <div class="header-actions">
+        <!-- Cart Button -->
+        <button class="header-btn" id="cart-btn" data-view="cart" aria-label="Giỏ hàng">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9" cy="21" r="1"></circle>
+            <circle cx="20" cy="21" r="1"></circle>
+            <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"></path>
+          </svg>
+          <span class="cart-count" id="cart-badge-count">0</span>
+        </button>
+
+        <!-- User profile / Auth dropdown -->
+        <div class="user-menu-container">
+          <button class="header-btn" id="user-menu-btn" aria-label="Tài khoản" style="width: auto; min-width: 40px; padding: 0 8px; display: flex; align-items: center; gap: 6px;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width: 22px; height: 22px; flex-shrink: 0;">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+              <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span id="header-user-name" style="font-size: 0.8rem; font-weight: 500; color: var(--dark-light); white-space: nowrap; max-width: 120px; overflow: hidden; text-overflow: ellipsis; display: none;"></span>
+          </button>
+          <!-- User Dropdown Menu -->
+          <div class="user-dropdown" id="user-dropdown-menu">
+            <div id="user-dropdown-guest-views">
+              <a href="#" class="user-dropdown-item" id="btn-open-login">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M13.8 12H3"/></svg>
+                Đăng Nhập / Đăng Ký
+              </a>
+            </div>
+            <div id="user-dropdown-member-views" style="display: none;">
+              <div class="user-dropdown-header">
+                <div class="user-dropdown-name" id="user-display-name">Khách hàng</div>
+                <div class="user-dropdown-email" id="user-display-email">customer@gmail.com</div>
+              </div>
+              <a href="#" class="user-dropdown-item" data-view="profile" id="menu-btn-profile">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>
+                Tài Khoản của tôi
+              </a>
+              <a href="#" class="user-dropdown-item" data-view="admin" id="menu-btn-admin" style="display: none;">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+                Quản Trị Viên (Admin)
+              </a>
+              <a href="#" class="user-dropdown-item" id="btn-logout" style="border-top: 1px solid var(--border);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+                Đăng Xuất
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Navigation links Drawer -->
+    <nav class="nav-menu-mobile" id="nav-mobile-container">
+      <a href="#" class="nav-link active" data-view="home">Cửa Hàng</a>
+      <a href="#" class="nav-link" data-view="about">Giới Thiệu</a>
+      <a href="#" class="nav-link" data-view="blog">Blog</a>
+    </nav>
+  </header>
+
+  <!-- Main Views Container (SPA) -->
+  <main class="flex-grow">
+
+    <!-- ==========================================================================
+         VIEW 1: SHOP / HOME VIEW
+         ========================================================================== -->
+    <section id="view-home" class="view-section active">
+      <!-- Parallax/Elegant Hero Slider -->
+      <div class="hero-slider">
+        <div class="hero-slide active" style="background-image: linear-gradient(90deg, rgba(44,50,41,0.7) 0%, rgba(44,50,41,0.2) 60%), url('/banner.jpg');">
+          <div class="hero-overlay"></div>
+          <div class="container">
+            <div class="hero-content">
+              <span class="hero-tag">Đẹp và Thơm Boutique</span>
+              <h2 class="hero-title">Đẹp thanh lịch<br>Thơm tự nhiên</h2>
+              <p class="hero-desc">Bộ sưu tập trang phục thiết kế thủ công từ chất liệu linen và sợi tre dệt organic, chăm sóc cơ thể dịu nhẹ nhất.</p>
+              <a href="#shop-anchor" class="btn btn-primary">Mua ngay</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shop Content Area -->
+      <div class="container section-padding" id="shop-anchor">
+        <h3 class="section-title">Thiết Kế Mới Nhất</h3>
+        <p class="section-subtitle">Chất liệu tự nhiên - Phom dáng phóng khoáng</p>
+
+        <!-- Filter & Search Bar -->
+        <div class="filter-bar">
+          <div class="categories-pills" id="categories-pills-list">
+            <!-- Category pills rendered by JS -->
+          </div>
+          
+          <div class="search-sort-row">
+            <div class="search-input-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+              <input type="text" id="search-input" class="form-control" placeholder="Tìm kiếm sản phẩm...">
+            </div>
+            
+            <div class="sort-select-wrap">
+              <select id="sort-select" class="form-control">
+                <option value="newest">Mới nhất</option>
+                <option value="price-asc">Giá tăng dần</option>
+                <option value="price-desc">Giá giảm dần</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Product Grid -->
+        <div class="product-grid" id="product-grid-container">
+          <!-- Products rendered dynamically by JS -->
+        </div>
+
+        <!-- Home Store Pagination -->
+        <div id="home-pagination-container" class="pagination-container" style="margin-top: 35px; justify-content: center;">
+          <!-- Pagination controls rendered dynamically by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         VIEW 2: PRODUCT DETAIL VIEW
+         ========================================================================== -->
+    <section id="view-product-detail" class="view-section">
+      <div class="container section-padding">
+        <!-- Breadcrumbs -->
+        <div style="margin-bottom: 20px; font-size: 0.85rem; color: var(--dark-light);">
+          <a href="#" data-view="home">Cửa hàng</a> &nbsp;/&nbsp; <span id="detail-breadcrumb-active" style="color: var(--dark);">Sản phẩm chi tiết</span>
+        </div>
+
+        <div class="product-detail-container" id="product-detail-content">
+          <!-- Dynamic details content rendered by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         VIEW 3: CART & CHECKOUT VIEW
+         ========================================================================== -->
+    <section id="view-cart" class="view-section">
+      <div class="container section-padding">
+        <h3 class="section-title">Giỏ Hàng & Thanh Toán</h3>
+        <p class="section-subtitle">Hoàn thành đơn hàng của bạn</p>
+
+        <!-- Step navigation indicator -->
+        <div class="checkout-steps-nav">
+          <div class="step-indicator active" id="step-indicator-1">
+            <span class="step-indicator-num">1</span> Giỏ Hàng
+          </div>
+          <div class="step-separator" id="step-separator-1"></div>
+          <div class="step-indicator" id="step-indicator-2">
+            <span class="step-indicator-num">2</span> Thông Tin Giao Hàng
+          </div>
+          <div class="step-separator" id="step-separator-2"></div>
+          <div class="step-indicator" id="step-indicator-3">
+            <span class="step-indicator-num">3</span> Thanh Toán & Hoàn Tất
+          </div>
+        </div>
+
+        <!-- Checkout layouts -->
+        <div class="checkout-layout" id="checkout-main-content">
+          <!-- LEFT PANEL: Dynamic steps -->
+          <div class="checkout-left" id="checkout-left-panel">
+            
+            <!-- STEP 1: CART DETAILS -->
+            <div id="checkout-step-1-content">
+              <h4 class="checkout-section-title">Sản phẩm trong giỏ</h4>
+              <div class="cart-items-list" id="checkout-cart-items-list">
+                <!-- Cart items rendered by JS -->
+              </div>
+              <div class="flex-between" style="margin-top: 24px;">
+                <button class="btn btn-outline" id="btn-back-to-shop" data-view="home">Tiếp tục mua sắm</button>
+                <button class="btn btn-primary" id="btn-go-to-step-2">Điền thông tin đặt hàng</button>
+              </div>
+            </div>
+
+            <!-- STEP 2: SHIPPING INFO FORM -->
+            <div id="checkout-step-2-content" style="display: none;">
+              <h4 class="checkout-section-title">Thông tin giao hàng</h4>
+              
+              <!-- Guest Checkout Notice -->
+              <div id="checkout-guest-notice" style="background-color: var(--primary-light); padding: 12px 16px; border-radius: var(--radius-md); font-size: 0.85rem; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--border);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;color:var(--primary);flex-shrink:0;">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/>
+                </svg>
+                <span id="checkout-guest-notice-text"></span>
+              </div>
+
+              <form id="shipping-info-form">
+                <div class="form-group">
+                  <label for="checkout-email">Địa chỉ Email *</label>
+                  <input type="email" id="checkout-email" class="form-control" required placeholder="example@gmail.com">
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label for="checkout-firstname">Họ *</label>
+                    <input type="text" id="checkout-firstname" class="form-control" required placeholder="Nguyễn">
+                  </div>
+                  <div class="form-group">
+                    <label for="checkout-lastname">Tên *</label>
+                    <input type="text" id="checkout-lastname" class="form-control" required placeholder="Thị Hương">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="checkout-phone">Số điện thoại *</label>
+                  <input type="tel" id="checkout-phone" class="form-control" required placeholder="0987xxxxxx">
+                </div>
+                <div class="form-group">
+                  <label for="checkout-city">Tỉnh / Thành phố *</label>
+                  <select id="checkout-city" class="form-control" required>
+                    <option value="">-- Chọn Tỉnh / Thành phố --</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="checkout-address">Địa chỉ chi tiết (Số nhà, Tên đường, Quận/Huyện) *</label>
+                  <input type="text" id="checkout-address" class="form-control" required placeholder="Số 10, đường Tạ Quang Bửu, Phường Bách Khoa, Quận Hai Bà Trưng">
+                </div>
+                
+                <h4 class="checkout-section-title" style="margin-top: 30px;">Phương thức vận chuyển</h4>
+                <div class="shipping-options">
+                  <div class="shipping-option-card active" data-ship-type="standard" data-ship-price="0">
+                    <div>
+                      <strong style="display: block; font-size: 0.95rem;">Giao hàng tiêu chuẩn</strong>
+                      <span style="font-size: 0.8rem; color: var(--dark-light);">Thời gian nhận: 2-4 ngày</span>
+                    </div>
+                    <span style="font-weight: 700; color: var(--success);">MIỄN PHÍ</span>
+                  </div>
+                  <div class="shipping-option-card" data-ship-type="express" data-ship-price="30000">
+                    <div>
+                      <strong style="display: block; font-size: 0.95rem;">Giao hàng hỏa tốc</strong>
+                      <span style="font-size: 0.8rem; color: var(--dark-light);">Thời gian nhận: Trong ngày</span>
+                    </div>
+                    <span style="font-weight: 700; color: var(--dark-light);">30.000 đ</span>
+                  </div>
+                </div>
+
+                <div class="flex-between">
+                  <button type="button" class="btn btn-outline" id="btn-back-to-step-1">Quay lại giỏ hàng</button>
+                  <button type="submit" class="btn btn-primary">Bước tiếp theo</button>
+                </div>
+              </form>
+            </div>
+
+            <!-- STEP 3: PAYMENT OPTIONS & SUBMIT -->
+            <div id="checkout-step-3-content" style="display: none;">
+              <h4 class="checkout-section-title">Phương thức thanh toán</h4>
+              <div class="payment-methods">
+                <!-- COD Payment -->
+                <div class="payment-method-card active" data-pay-method="COD">
+                  <div class="payment-method-card-header">
+                    <span>Thanh toán khi nhận hàng (COD)</span>
+                    <input type="radio" name="payment_method" value="COD" checked>
+                  </div>
+                  <p style="font-size: 0.8rem; color: var(--dark-light);">Bạn sẽ thanh toán bằng tiền mặt cho shipper khi đơn hàng được giao đến địa chỉ của bạn.</p>
+                </div>
+                
+                <!-- Bank Transfer -->
+                <div class="payment-method-card" data-pay-method="BANK">
+                  <div class="payment-method-card-header">
+                    <span>Chuyển khoản ngân hàng (QR Code)</span>
+                    <input type="radio" name="payment_method" value="BANK">
+                  </div>
+                  <p style="font-size: 0.8rem; color: var(--dark-light);">Chuyển khoản nhanh 24/7 bằng quét mã QR trực tiếp qua các ứng dụng ngân hàng.</p>
+                  
+                  <!-- Dynamic Mock QR Code -->
+                  <div class="qr-code-area" id="checkout-bank-qr-area">
+                    <img src="" id="checkout-qr-img" class="qr-image" alt="Mã QR chuyển khoản ngân hàng">
+                    <div style="background-color: var(--white); padding: 12px; border-radius: var(--radius-md); font-size: 0.8rem; border: 1.5px dashed var(--accent); margin-top: 8px;">
+                      <p>Ngân hàng: <strong>Vietcombank</strong></p>
+                      <p>Số tài khoản: <strong>0123456789</strong></p>
+                      <p>Chủ tài khoản: <strong>DEP VA THOM BOUTIQUE</strong></p>
+                      <p>Nội dung CK: <strong id="checkout-qr-memo">DVTxxxxxx</strong></p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="flex-between">
+                <button type="button" class="btn btn-outline" id="btn-back-to-step-2">Quay lại thông tin</button>
+                <button class="btn btn-accent" id="btn-submit-order">Xác Nhận Đặt Hàng</button>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- RIGHT PANEL: Order Summary -->
+          <div class="checkout-right">
+            <h4 class="checkout-summary-title">Tóm tắt đơn hàng</h4>
+            
+            <!-- Small list of cart items -->
+            <div class="summary-items-mini" id="checkout-summary-items-mini">
+              <!-- Rendered by JS -->
+            </div>
+
+            <!-- Coupon discount input code -->
+            <div class="coupon-box">
+              <input type="text" id="checkout-coupon-input" class="form-control form-control-sm" placeholder="Nhập mã khuyến mãi...">
+              <button class="btn btn-outline btn-sm" id="btn-apply-coupon">Áp dụng</button>
+            </div>
+            <div id="checkout-coupon-message"></div>
+
+            <!-- Price detailed calculations -->
+            <div class="price-summary-rows">
+              <div class="price-row">
+                <span>Tạm tính</span>
+                <span id="summary-subtotal">0 đ</span>
+              </div>
+              <div class="price-row discount" id="summary-discount-row" style="display: none;">
+                <span>Mã giảm giá (<span id="summary-discount-code"></span>)</span>
+                <span id="summary-discount-value">-0 đ</span>
+              </div>
+              <div class="price-row">
+                <span>Phí vận chuyển</span>
+                <span id="summary-shipping">0 đ</span>
+              </div>
+              <div class="price-row total" style="margin-top: 10px;">
+                <span>Tổng thanh toán</span>
+                <span id="summary-total">0 đ</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Success Screen -->
+        <div id="checkout-success-view" style="display: none;">
+          <div class="order-success-card">
+            <div class="success-icon-wrap">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+            </div>
+            <h4 class="about-h3" style="margin-bottom: 12px; color: var(--success);">Đặt Hàng Thành Công!</h4>
+            <p style="color: var(--dark-light); margin-bottom: 24px; font-size: 0.95rem;">
+              Cảm ơn bạn đã lựa chọn Đẹp và Thơm Boutique. Đơn hàng <strong id="success-order-code">DVT12345</strong> đang được hệ thống xử lý.<br>
+              Chi tiết giao hàng sẽ được cập nhật liên tục. Hotline hỗ trợ: 0987.654.321.
+            </p>
+            <div id="success-order-details" style="margin-bottom: 24px;"></div>
+            <button class="btn btn-primary" id="btn-success-back-to-shop" data-view="home">Tiếp tục mua hàng</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         VIEW 4: ABOUT VIEW (GIỚI THIỆU)
+         ========================================================================== -->
+    <section id="view-about" class="view-section">
+      <div class="container section-padding">
+        
+        <div class="about-hero">
+          <h2 class="about-hero-title">Đẹp & Thơm Boutique</h2>
+          <p class="about-hero-desc">Câu chuyện về vẻ đẹp tối giản, nguyên bản từ những sợi tơ cỏ cây tự nhiên, mộc mạc và gần gũi với con người.</p>
+        </div>
+
+        <div class="about-grid">
+          <div class="about-img-wrap">
+            <img src="https://images.unsplash.com/photo-1512436991641-6745cdb1723f?q=80&w=800&auto=format&fit=crop" alt="Cửa hàng Đẹp và Thơm">
+            <div class="about-badge-absolute">
+              <span class="about-badge-title">10+</span>
+              <span class="about-badge-text" style="display: block;">Năm hoạt động</span>
+            </div>
+          </div>
+          <div class="about-text">
+            <span class="product-specs-brand">Since 2016</span>
+            <h3 class="about-h3">Hành Trình Gìn Giữ Sự Nguyên Bản</h3>
+            <p class="about-p">
+              Khởi đầu từ năm 2016 tại Hà Nội, <strong>Đẹp và Thơm Boutique</strong> được dựng xây với tình yêu lớn dành cho chất liệu thời trang bền vững. Chúng tôi tin rằng trang phục tốt nhất không chỉ tôn vinh vóc dáng mà còn phải nâng niu cảm xúc, đem lại sự dễ chịu tuyệt đối từ xúc giác đến khứu giác.
+            </p>
+            <blockquote class="about-quote">
+              "Trang phục khoác lên mình cần sự nhẹ nhõm như cánh hoa, và mang theo mùi thơm tự nhiên dịu mát của nắng ấm và cỏ cây."
+            </blockquote>
+            <p class="about-p">
+              Chính vì vậy, mỗi tấm vải được lựa chọn tại Đẹp & Thơm đều là những loại vải có nguồn gốc tự nhiên: Vải Linen (lanh) mộc mạc thoáng mát, Vải Lụa thô óng ả sang trọng hay Vải dệt Sợi Tre kháng khuẩn. Chúng tôi thiết kế theo phom dáng oversize phóng khoáng, phóng tầm mắt về đồng quê yên bình nhưng vẫn giữ nét thanh lịch hiện đại cho quý cô đô thị.
+            </p>
+          </div>
+        </div>
+
+        <h3 class="section-title" style="margin-top: 60px;">Giá Trị Cốt Lõi</h3>
+        <p class="section-subtitle">Tại sao khách hàng yêu mến Đẹp & Thơm</p>
+        
+        <div class="values-grid">
+          <div class="value-card">
+            <div class="value-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path>
+              </svg>
+            </div>
+            <h4 class="value-title">Vải Sợi Tự Nhiên</h4>
+            <p class="value-desc">Cam kết chỉ sử dụng 100% vải Linen tơ, cotton thô, lụa và sợi tre tự nhiên có độ thông thoáng, phân hủy sinh học thân thiện.</p>
+          </div>
+          <div class="value-card">
+            <div class="value-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
+              </svg>
+            </div>
+            <h4 class="value-title">Hương Thơm Thảo Mộc</h4>
+            <p class="value-desc">Trước khi gửi đến tay khách hàng, mọi gói quần áo đều được ướp hương tinh dầu oải hương và sả chanh tự nhiên, tạo cảm giác thư giãn.</p>
+          </div>
+          <div class="value-card">
+            <div class="value-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+            </div>
+            <h4 class="value-title">Thiết Kế Bền Vững</h4>
+            <p class="value-desc">Phom dáng không lỗi thời, chú trọng vào sự thoải mái vận động và đường may hai lớp tinh tế chịu được thử thách của thời gian.</p>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         VIEW 5: BLOG VIEW (FACEBOOK POSTS FEED)
+         ========================================================================== -->
+    <section id="view-blog" class="view-section">
+      <div class="container section-padding">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+          <div>
+            <h3 class="section-title" style="text-align: left; margin-bottom: 4px;">Blog & Nhật Ký Cửa Hàng</h3>
+            <p class="section-subtitle" style="text-align: left; margin-bottom: 0;">Góc chia sẻ thời trang thiết kế, phong cách sống mộc mạc và câu chuyện Đẹp & Thơm</p>
+          </div>
+          <button class="btn btn-primary" id="btn-blog-create-post">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            Tạo Bài Viết Mới
+          </button>
+        </div>
+
+        <!-- Blog Posts Grid / Feed -->
+        <div id="blog-feed-container" class="blog-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 30px; margin-top: 30px;">
+          <!-- Rendered dynamically by JS -->
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         VIEW 6: CUSTOMER PROFILE VIEW
+         ========================================================================== -->
+    <section id="view-profile" class="view-section">
+      <div class="container section-padding">
+        <h3 class="section-title">Trang Khách Hàng</h3>
+        <p class="section-subtitle">Quản lý lịch sử và voucher cá nhân</p>
+
+        <div class="profile-layout">
+          <!-- Sidebar -->
+          <div class="profile-sidebar">
+            <div class="profile-card-header">
+              <div class="profile-avatar-placeholder" id="profile-avatar-char">K</div>
+              <div class="profile-name" id="profile-card-name">Khách hàng</div>
+              <span class="badge badge-primary" style="margin-top: 6px;">Thành viên</span>
+            </div>
+            
+            <div class="profile-menu">
+              <button class="profile-menu-item active" id="btn-profile-tab-vouchers">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                Ví Voucher lễ tết
+              </button>
+              <button class="profile-menu-item" id="btn-profile-tab-history">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>
+                Lịch sử đặt hàng
+              </button>
+            </div>
+          </div>
+
+          <!-- Content Panel -->
+          <div class="profile-content-wrap">
+            
+            <!-- Tab Voucher -->
+            <div class="profile-card" id="profile-tab-vouchers-content">
+              <h4 class="checkout-section-title">Voucher Lễ Tết Dành Riêng Cho Bạn</h4>
+              <p style="font-size: 0.85rem; color: var(--dark-light); margin-bottom: 20px;">Sao chép mã voucher và áp dụng trong giỏ hàng để nhận các ưu đãi hấp dẫn từ Đẹp và Thơm Boutique.</p>
+              
+              <div class="vouchers-grid" id="profile-vouchers-container">
+                <!-- Vouchers cards rendered by JS -->
+              </div>
+            </div>
+
+            <!-- Tab Order History -->
+            <div class="profile-card" id="profile-tab-history-content" style="display: none;">
+              <h4 class="checkout-section-title">Lịch Sử Mua Hàng</h4>
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Mã đơn</th>
+                      <th>Ngày đặt</th>
+                      <th>Sản phẩm</th>
+                      <th>Tổng tiền</th>
+                      <th>Trạng thái</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="profile-order-history-list">
+                    <!-- History lines rendered by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         VIEW 7: ADMIN DASHBOARD VIEW
+         ========================================================================== -->
+    <section id="view-admin" class="view-section">
+      <div class="container section-padding">
+        <div class="admin-layout">
+          
+          <!-- Admin Sidebar -->
+          <aside class="admin-sidebar">
+            <div class="admin-sidebar-header">Bảng Admin</div>
+            <nav class="admin-nav">
+              <button class="admin-nav-item active" data-tab="admin-tab-stats">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                Thống kê số liệu
+              </button>
+              <button class="admin-nav-item" data-tab="admin-tab-products">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+                Quản lý sản phẩm
+              </button>
+              <button class="admin-nav-item" data-tab="admin-tab-orders">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                Quản lý đơn hàng
+              </button>
+              <button class="admin-nav-item" data-tab="admin-tab-customers">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+                Quản lý khách hàng
+              </button>
+              <button class="admin-nav-item" data-tab="admin-tab-blog">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+                Quản lý Bài viết
+              </button>
+            </nav>
+          </aside>
+
+          <!-- Admin Main Content Panel -->
+          <main class="admin-main-panel">
+            
+            <!-- SECTION 1: STATS -->
+            <div id="admin-tab-stats" class="admin-panel-section active">
+              <div class="admin-panel-header">
+                <h4 class="admin-panel-title">Thống kê số liệu</h4>
+              </div>
+              
+              <!-- Stats summary cards -->
+              <div class="admin-stats-grid">
+                <div class="admin-stat-card">
+                  <div class="stat-icon-wrap accent">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                  </div>
+                  <div class="stat-info">
+                    <span class="stat-label">Tổng doanh thu</span>
+                    <strong class="stat-value" id="stat-total-revenue">0 đ</strong>
+                  </div>
+                </div>
+                <div class="admin-stat-card">
+                  <div class="stat-icon-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
+                  </div>
+                  <div class="stat-info">
+                    <span class="stat-label">Tổng đơn hàng</span>
+                    <strong class="stat-value" id="stat-total-orders">0</strong>
+                  </div>
+                </div>
+                <div class="admin-stat-card">
+                  <div class="stat-icon-wrap info">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="3" y1="9" x2="21" y2="9"/></svg>
+                  </div>
+                  <div class="stat-info">
+                    <span class="stat-label">Tổng sản phẩm</span>
+                    <strong class="stat-value" id="stat-total-products">0</strong>
+                  </div>
+                </div>
+                <div class="admin-stat-card">
+                  <div class="stat-icon-wrap">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                  </div>
+                  <div class="stat-info">
+                    <span class="stat-label">Lượt đăng ký</span>
+                    <strong class="stat-value" id="stat-total-customers">0</strong>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Charts Section -->
+              <div class="admin-stat-card" style="display: flex; flex-direction: column; gap: 16px; margin-top: 24px; padding: 24px; width: 100%; border: 1px solid var(--border);">
+                <div style="display: flex; justify-content: space-between; align-items: center; width: 100%; border-bottom: 1px solid var(--border); padding-bottom: 12px; flex-wrap: wrap; gap: 12px;">
+                  <h5 style="font-family: var(--font-title); font-size: 1.25rem; margin: 0; color: var(--dark);">Biểu đồ thống kê doanh thu</h5>
+                  <div class="sort-select-wrap">
+                    <select id="admin-chart-filter" class="form-control" style="padding: 6px 12px; width: 160px; height: 36px; min-width: auto; font-size: 0.85rem; border: 1px solid var(--border); border-radius: var(--radius-md);">
+                      <option value="7days" selected>7 ngày qua</option>
+                      <option value="month">Theo tháng</option>
+                      <option value="year">Theo năm</option>
+                    </select>
+                  </div>
+                </div>
+                <div style="width: 100%; position: relative; height: 320px;">
+                  <canvas id="admin-revenue-chart" style="width: 100%; height: 100%;"></canvas>
+                </div>
+              </div>
+
+              <!-- Top Products Sold -->
+              <h5 class="about-h3" style="font-size: 1.25rem; margin-bottom: 16px; margin-top: 30px;">Sản phẩm bán chạy nhất</h5>
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Ảnh</th>
+                      <th>Tên sản phẩm</th>
+                      <th>Giá bán</th>
+                      <th>Lượt bán</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-bestseller-list">
+                    <!-- Top selling products lines rendered by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- SECTION 2: PRODUCT MANAGEMENT -->
+            <div id="admin-tab-products" class="admin-panel-section">
+              <div class="admin-panel-header">
+                <h4 class="admin-panel-title">Quản lý sản phẩm</h4>
+                <button class="btn btn-primary btn-sm" id="btn-admin-add-product">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Thêm sản phẩm mới
+                </button>
+              </div>
+
+              <!-- Admin Product Search & Filter Bar -->
+              <div class="admin-filter-bar" style="display: flex; gap: 14px; margin-bottom: 20px; flex-wrap: wrap; align-items: center; background-color: var(--white); padding: 14px 18px; border-radius: var(--radius-md); border: 1px solid var(--border);">
+                <div style="flex: 1; min-width: 200px; position: relative;">
+                  <input type="text" id="admin-prod-search" class="form-control" placeholder="🔍 Tìm kiếm sản phẩm theo tên, mã SKU..." style="padding-left: 36px; height: 40px; font-size: 0.85rem;">
+                  <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 0.9rem; color: var(--dark-light); pointer-events: none;">🔍</span>
+                </div>
+                <div style="width: 180px;">
+                  <select id="admin-prod-filter-cat" class="form-control" style="height: 40px; font-size: 0.85rem;">
+                    <option value="ALL" selected>Tất cả phân loại</option>
+                    <option value="DRESS">DRESS</option>
+                    <option value="TOP & BLOUSE">TOP & BLOUSE</option>
+                    <option value="TOP & SKIRT">TOP & SKIRT</option>
+                    <option value="PANTS">PANTS</option>
+                    <option value="SLEEP WEAR">SLEEP WEAR</option>
+                    <option value="ACCESSORIES">ACCESSORIES</option>
+                  </select>
+                </div>
+                <div style="width: 160px;">
+                  <select id="admin-prod-filter-sale" class="form-control" style="height: 40px; font-size: 0.85rem;">
+                    <option value="ALL" selected>Tất cả trạng thái</option>
+                    <option value="SALE">Chỉ sản phẩm SALE 🔥</option>
+                    <option value="NORMAL">Sản phẩm thường</option>
+                  </select>
+                </div>
+              </div>
+              
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Ảnh</th>
+                      <th>Tên sản phẩm</th>
+                      <th>Phân loại</th>
+                      <th>Giá bán</th>
+                      <th>Size & Tồn kho (Nhấn để xem / sửa)</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-products-list">
+                    <!-- Products lines rendered by JS -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Admin Product Pagination -->
+              <div id="admin-prod-pagination-container" class="pagination-container">
+                <!-- Pagination controls rendered dynamically by JS -->
+              </div>
+            </div>
+
+            <!-- SECTION 3: ORDER MANAGEMENT -->
+            <div id="admin-tab-orders" class="admin-panel-section">
+              <div class="admin-panel-header">
+                <h4 class="admin-panel-title">Quản lý đơn hàng</h4>
+              </div>
+              
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Mã đơn</th>
+                      <th>Khách hàng</th>
+                      <th>Ngày đặt</th>
+                      <th>Tổng tiền</th>
+                      <th>Trạng thái</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-orders-list">
+                    <!-- Orders lines rendered by JS -->
+                  </tbody>
+                </table>
+              </div>
+
+              <!-- Admin Orders Pagination -->
+              <div id="admin-orders-pagination-container" class="pagination-container">
+                <!-- Pagination controls rendered dynamically by JS -->
+              </div>
+            </div>
+
+            <!-- SECTION 4: CUSTOMER & VOUCHER MANAGEMENT -->
+            <div id="admin-tab-customers" class="admin-panel-section">
+              <div class="admin-panel-header">
+                <h4 class="admin-panel-title">Quản lý khách hàng & Voucher</h4>
+              </div>
+              
+              <div class="grid" style="grid-template-columns: 1.2fr 1fr; gap: 30px; align-items: start;">
+                <div>
+                  <h5 class="about-h3" style="font-size: 1.15rem; margin-bottom: 12px;">Khách hàng đã đăng ký</h5>
+                  <div class="admin-table-wrap">
+                    <table class="admin-table">
+                      <thead>
+                        <tr>
+                          <th>Tên khách hàng</th>
+                          <th>Email</th>
+                          <th>Số điện thoại</th>
+                          <th>Ngày tạo</th>
+                        </tr>
+                      </thead>
+                      <tbody id="admin-customers-list">
+                        <!-- Customer list lines rendered by JS -->
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <!-- Voucher Sender UI -->
+                <div class="voucher-sender-card">
+                  <h5 class="about-h3" style="font-size: 1.15rem; margin-bottom: 12px; color: var(--accent-hover);">Phát hành Voucher</h5>
+                  <p style="font-size: 0.8rem; color: var(--dark-light); margin-bottom: 16px;">Tạo sự bất ngờ bằng cách tặng voucher giảm giá trực tiếp vào ví cá nhân của tất cả khách hàng đăng ký.</p>
+                  
+                  <form id="admin-voucher-form">
+                    <div class="form-group">
+                      <label for="admin-voucher-holiday">Dịp phát hành *</label>
+                      <input type="text" id="admin-voucher-holiday" class="form-control" placeholder="Tự do ghi (Ví dụ: Tri ân khách hàng, Tết, Khai trương...)" required>
+                    </div>
+                    
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label for="admin-voucher-code">Mã code *</label>
+                        <input type="text" id="admin-voucher-code" class="form-control" placeholder="TET2027" required>
+                      </div>
+                      <div class="form-group">
+                        <label for="admin-voucher-discount">Giảm giá (%) *</label>
+                        <input type="number" id="admin-voucher-discount" class="form-control" min="5" max="95" value="20" required>
+                      </div>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="admin-voucher-expiry">Hạn sử dụng (Ngày hết hạn) *</label>
+                      <input type="date" id="admin-voucher-expiry" class="form-control" required>
+                    </div>
+
+                    <div class="form-group">
+                      <label for="admin-voucher-desc">Mô tả hiển thị *</label>
+                      <input type="text" id="admin-voucher-desc" class="form-control" placeholder="Giảm giá 20% cho toàn bộ sản phẩm" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-accent btn-block">Gửi Tặng Voucher</button>
+                  </form>
+                </div>
+              </div>
+
+              <!-- Admin Vouchers List Table -->
+              <div style="margin-top: 35px;">
+                <h5 class="about-h3" style="font-size: 1.15rem; margin-bottom: 12px; color: var(--dark);">Danh sách Voucher đã phát hành</h5>
+                <div class="admin-table-wrap">
+                  <table class="admin-table">
+                    <thead>
+                      <tr>
+                        <th>Mã Code</th>
+                        <th>Giảm giá</th>
+                        <th>Hạn sử dụng</th>
+                        <th>Trạng thái</th>
+                        <th>Mô tả</th>
+                        <th>Thao tác</th>
+                      </tr>
+                    </thead>
+                    <tbody id="admin-vouchers-list">
+                      <!-- Rendered by JS -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <!-- SECTION 5: BLOG MANAGEMENT -->
+            <div id="admin-tab-blog" class="admin-panel-section">
+              <div class="admin-panel-header">
+                <h4 class="admin-panel-title">Quản lý bài viết Blog</h4>
+                <button class="btn btn-primary btn-sm" id="btn-admin-add-blog">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  Tạo bài viết mới
+                </button>
+              </div>
+              
+              <div class="admin-table-wrap">
+                <table class="admin-table">
+                  <thead>
+                    <tr>
+                      <th>Ảnh</th>
+                      <th>Tiêu đề bài viết</th>
+                      <th>Chuyên mục</th>
+                      <th>Tác giả</th>
+                      <th>Ngày đăng</th>
+                      <th>Thao tác</th>
+                    </tr>
+                  </thead>
+                  <tbody id="admin-blog-list">
+                    <!-- Blog posts rendered by JS -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+          </main>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================================================
+       MAIN FOOTER
+       ========================================================================== */ -->
+  <footer class="main-footer">
+    <div class="container footer-grid">
+      
+      <!-- Footer About -->
+      <div class="footer-col">
+        <span class="footer-logo-text">Đẹp & Thơm</span>
+        <p style="font-size: 0.85rem; color: #a4ad9f; line-height: 1.6;">
+          Thương hiệu thời trang thiết kế bền vững mang đậm hơi thở đồng quê và sự tinh tế đương đại. Đẹp tự nhiên, Thơm mộc mạc.
+        </p>
+        <div class="social-links">
+          <a href="https://www.facebook.com/DepvaThom.boutique" target="_blank" class="social-link" aria-label="Facebook">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg>
+          </a>
+          <a href="https://www.instagram.com/depvathom.boutique/" target="_blank" class="social-link" aria-label="Instagram">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+          </a>
+        </div>
+      </div>
+
+      <!-- Links menu -->
+      <div class="footer-col">
+        <h5 class="footer-col-title">Khám Phá</h5>
+        <ul class="footer-links">
+          <li><a href="#" data-view="home">Cửa Hàng Online</a></li>
+          <li><a href="#" data-view="about">Giới Thiệu Shop</a></li>
+          <li><a href="#" data-view="blog">Blog Thời Trang</a></li>
+        </ul>
+      </div>
+
+      <!-- Policy menu -->
+      <div class="footer-col">
+        <h5 class="footer-col-title">Chính Sách</h5>
+        <ul class="footer-links">
+          <li><a href="#" id="footer-btn-exchange-policy">Quy định đổi trả</a></li>
+          <li><a href="#" id="footer-btn-size-chart">Hướng dẫn chọn size</a></li>
+          <li><a href="#" id="footer-btn-shipping-info">Chính sách vận chuyển</a></li>
+        </ul>
+      </div>
+
+      <!-- Contact Info -->
+      <div class="footer-col">
+        <h5 class="footer-col-title">Liên Hệ Trực Tiếp</h5>
+        <div class="footer-info-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span>2 Trần Doãn Khanh, Đa Kao, Quận 1, TP. HCM</span>
+        </div>
+        <div class="footer-info-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+          <span>028 3622 2206</span>
+        </div>
+        <div class="footer-info-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          <span>depvathom.boutique@gmail.com</span>
+        </div>
+      </div>
+
+    </div>
+    <div class="footer-bottom">
+      <div class="container">
+        &copy; 2026 Đẹp và Thơm Boutique. Thiết kế và phát triển với tâm huyết từ năm 2016.
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==========================================================================
+       MODAL: AUTHENTICATION (LOGIN / SIGNUP)
+       ========================================================================== -->
+  <div class="modal-backdrop" id="modal-auth">
+    <div class="modal-card">
+      <div class="modal-card-header">
+        <span class="modal-card-title">Tài Khoản</span>
+        <button id="btn-close-auth" style="font-size: 1.5rem; line-height: 1;">&times;</button>
+      </div>
+      <div class="modal-card-body">
+        
+        <!-- Tab controllers -->
+        <div class="modal-tabs">
+          <button class="modal-tab-btn active" id="btn-tab-login">ĐĂNG NHẬP</button>
+          <button class="modal-tab-btn" id="btn-tab-signup">ĐĂNG KÝ</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <div class="modal-tab-content active" id="modal-login-form-wrap">
+          <form id="login-form">
+            <div class="form-group">
+              <label for="login-email">Địa chỉ Email *</label>
+              <input type="email" id="login-email" class="form-control" required placeholder="nhapemail@gmail.com">
+            </div>
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label for="login-password" style="margin-bottom:0;">Mật khẩu *</label>
+                <a href="#" id="btn-open-forgot-pass" style="font-size: 0.75rem; color: var(--accent-hover); text-decoration: underline;">Quên mật khẩu?</a>
+              </div>
+              <input type="password" id="login-password" class="form-control" required placeholder="••••••••">
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Đăng Nhập</button>
+          </form>
+        </div>
+
+        <!-- SIGNUP FORM -->
+        <div class="modal-tab-content" id="modal-signup-form-wrap">
+          <form id="signup-form">
+            <div class="form-group">
+              <label for="signup-name">Họ và Tên *</label>
+              <input type="text" id="signup-name" class="form-control" required placeholder="Nguyễn Văn A">
+            </div>
+            <div class="form-group">
+              <label for="signup-email">Địa chỉ Email *</label>
+              <input type="email" id="signup-email" class="form-control" required placeholder="nhapemail@gmail.com">
+            </div>
+            <div class="form-group">
+              <label for="signup-phone">Số Điện Thoại *</label>
+              <input type="tel" id="signup-phone" class="form-control" required placeholder="0987xxxxxx">
+            </div>
+            <div class="form-group">
+              <label for="signup-password">Mật khẩu *</label>
+              <input type="password" id="signup-password" class="form-control" required placeholder="Tối thiểu 6 ký tự">
+            </div>
+            <div class="form-group">
+              <label for="signup-confirm-password">Xác nhận mật khẩu *</label>
+              <input type="password" id="signup-confirm-password" class="form-control" required placeholder="Nhập lại mật khẩu">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Đăng Ký Thành Viên</button>
+          </form>
+        </div>
+
+        <!-- FORGOT PASSWORD FORM -->
+        <div class="modal-tab-content" id="modal-forgot-form-wrap">
+          <form id="forgot-password-form">
+            <div class="form-group">
+              <label for="forgot-email">Địa chỉ Email đã đăng ký *</label>
+              <input type="email" id="forgot-email" class="form-control" required placeholder="nhapemail@gmail.com">
+            </div>
+            <div class="form-group">
+              <label for="forgot-phone">Số điện thoại xác minh *</label>
+              <input type="tel" id="forgot-phone" class="form-control" required placeholder="0987xxxxxx">
+            </div>
+            <div class="form-group">
+              <label for="forgot-new-password">Mật khẩu mới *</label>
+              <input type="password" id="forgot-new-password" class="form-control" required placeholder="Tối thiểu 6 ký tự">
+            </div>
+            <div class="form-group">
+              <label for="forgot-confirm-password">Xác nhận mật khẩu mới *</label>
+              <input type="password" id="forgot-confirm-password" class="form-control" required placeholder="Nhập lại mật khẩu mới">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Đặt Lại Mật Khẩu</button>
+            <a href="#" id="btn-back-to-login" style="font-size: 0.8rem; color: var(--dark-light); display: block; margin-top: 14px; text-align: center; text-decoration: underline;">← Quay lại Đăng Nhập</a>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: SIZE CHART (BẢNG SIZE)
+       ========================================================================== -->
+  <div class="modal-backdrop" id="modal-size-chart">
+    <div class="modal-card">
+      <div class="modal-card-header">
+        <span class="modal-card-title">Bảng Hướng Dẫn Chọn Size</span>
+        <button id="btn-close-size-chart" style="font-size: 1.5rem; line-height: 1;">&times;</button>
+      </div>
+      <div class="modal-card-body">
+        <p style="font-size: 0.85rem; color: var(--dark-light);">
+          Quần áo tại Đẹp và Thơm Boutique được thiết kế theo phom dáng suông rộng rãi thoải mái. Nếu bạn phân vân giữa hai size, hãy ưu tiên chọn theo chiều cao hoặc phong cách mặc rộng mong muốn.
+        </p>
+        <table class="size-chart-table">
+          <thead>
+            <tr>
+              <th>Size</th>
+              <th>Chiều Cao (cm)</th>
+              <th>Cân Nặng (kg)</th>
+              <th>Vòng Ngực (cm)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>S</strong></td>
+              <td>150 - 158</td>
+              <td>42 - 48</td>
+              <td>80 - 84</td>
+            </tr>
+            <tr>
+              <td><strong>M</strong></td>
+              <td>156 - 164</td>
+              <td>49 - 55</td>
+              <td>85 - 89</td>
+            </tr>
+            <tr>
+              <td><strong>L</strong></td>
+              <td>162 - 170</td>
+              <td>56 - 65</td>
+              <td>90 - 95</td>
+            </tr>
+          </tbody>
+        </table>
+        <p style="font-size: 0.75rem; color: var(--accent-hover); margin-top: 16px; font-weight: 500;">
+          * Lưu ý: Chất liệu Linen thô co rút nhẹ (khoảng 2-3%) sau lần giặt đầu tiên, các thông số trên đã được tính toán bù trừ độ co.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: ADMIN ADD/EDIT PRODUCT
+       ========================================================================== -->
+  <div class="modal-backdrop" id="modal-admin-product">
+    <div class="modal-card" style="max-width: 600px;">
+      <div class="modal-card-header">
+        <span class="modal-card-title" id="admin-product-modal-title">Thêm sản phẩm mới</span>
+        <button id="btn-close-admin-product" style="font-size: 1.5rem; line-height: 1;">&times;</button>
+      </div>
+      <div class="modal-card-body">
+        <form id="admin-product-form">
+          <input type="hidden" id="admin-prod-id">
+          
+          <div class="form-group">
+            <label for="admin-prod-name">Tên sản phẩm *</label>
+            <input type="text" id="admin-prod-name" class="form-control" required placeholder="Áo sơ mi linen tơ cổ tàu">
+          </div>
+
+          <div class="form-group">
+            <label for="admin-prod-price">Giá gốc ban đầu (VNĐ) *</label>
+            <input type="number" id="admin-prod-price" class="form-control" min="1000" required placeholder="350000">
+            <input type="hidden" id="admin-prod-sku">
+          </div>
+
+          <!-- SALE PROGRAM OPTIONS -->
+          <div class="form-row" style="align-items: flex-start; margin-bottom: 20px;">
+            <div class="form-group" style="margin-bottom: 0; padding-top: 28px;">
+              <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.85rem; user-select: none;">
+                <input type="checkbox" id="admin-prod-is-sale" style="width: 18px; height: 18px; accent-color: var(--error); cursor: pointer;">
+                <span style="color: var(--error); font-weight: 700;">🔥 Bật chương trình SALE</span>
+              </label>
+            </div>
+            <div class="form-group" id="wrap-admin-prod-sale-price" style="display: none; margin-bottom: 0;">
+              <label for="admin-prod-sale-price" style="color: var(--error);">Giá sau khi SALE (VNĐ) *</label>
+              <input type="number" id="admin-prod-sale-price" class="form-control" min="0" placeholder="Ví dụ: 250000" style="border-color: var(--error);">
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="admin-prod-category">Phân loại *</label>
+              <select id="admin-prod-category" class="form-control" required>
+                <option value="DRESS">DRESS</option>
+                <option value="TOP & BLOUSE">TOP & BLOUSE</option>
+                <option value="TOP & SKIRT">TOP & SKIRT</option>
+                <option value="PANTS">PANTS</option>
+                <option value="SLEEP WEAR">SLEEP WEAR</option>
+                <option value="ACCESSORIES">ACCESSORIES</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Số lượng tồn kho theo Size *</label>
+              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 4px;">
+                <div>
+                  <span style="font-size: 0.75rem; color: var(--dark-light); font-weight: 600; display: block; text-align: center; margin-bottom: 2px;">S</span>
+                  <input type="number" id="admin-prod-stock-s" class="form-control" style="padding: 8px; text-align: center;" min="0" value="10" required>
+                </div>
+                <div>
+                  <span style="font-size: 0.75rem; color: var(--dark-light); font-weight: 600; display: block; text-align: center; margin-bottom: 2px;">M</span>
+                  <input type="number" id="admin-prod-stock-m" class="form-control" style="padding: 8px; text-align: center;" min="0" value="10" required>
+                </div>
+                <div>
+                  <span style="font-size: 0.75rem; color: var(--dark-light); font-weight: 600; display: block; text-align: center; margin-bottom: 2px;">L</span>
+                  <input type="number" id="admin-prod-stock-l" class="form-control" style="padding: 8px; text-align: center;" min="0" value="10" required>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Image upload inputs (up to 5 images) -->
+          <div class="form-group">
+            <label>Hình ảnh sản phẩm (Tải lên tối đa 5 hình) *</label>
+            <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 8px;">
+              <div>
+                <span style="font-size: 0.7rem; color: var(--dark-light); font-weight: 600; display: block; margin-bottom: 4px; text-align: center;">Ảnh chính *</span>
+                <div class="image-upload-box" style="border: 2px dashed var(--border); border-radius: var(--radius-md); position: relative; aspect-ratio: 3/4; display: flex; align-items: center; justify-content: center; background-color: var(--light); overflow: hidden; cursor: pointer;">
+                  <input type="file" id="admin-prod-file-1" accept="image/*" style="position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer;" required>
+                  <img id="admin-prod-preview-1" style="width:100%; height:100%; object-fit:cover; display:none;">
+                  <span id="admin-prod-upload-icon-1" style="font-size: 1.2rem; color: var(--dark-light);">➕</span>
+                </div>
+              </div>
+              <div>
+                <span style="font-size: 0.7rem; color: var(--dark-light); font-weight: 600; display: block; margin-bottom: 4px; text-align: center;">Ảnh phụ 1</span>
+                <div class="image-upload-box" style="border: 2px dashed var(--border); border-radius: var(--radius-md); position: relative; aspect-ratio: 3/4; display: flex; align-items: center; justify-content: center; background-color: var(--light); overflow: hidden; cursor: pointer;">
+                  <input type="file" id="admin-prod-file-2" accept="image/*" style="position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer;">
+                  <img id="admin-prod-preview-2" style="width:100%; height:100%; object-fit:cover; display:none;">
+                  <span id="admin-prod-upload-icon-2" style="font-size: 1.2rem; color: var(--dark-light);">➕</span>
+                </div>
+              </div>
+              <div>
+                <span style="font-size: 0.7rem; color: var(--dark-light); font-weight: 600; display: block; margin-bottom: 4px; text-align: center;">Ảnh phụ 2</span>
+                <div class="image-upload-box" style="border: 2px dashed var(--border); border-radius: var(--radius-md); position: relative; aspect-ratio: 3/4; display: flex; align-items: center; justify-content: center; background-color: var(--light); overflow: hidden; cursor: pointer;">
+                  <input type="file" id="admin-prod-file-3" accept="image/*" style="position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer;">
+                  <img id="admin-prod-preview-3" style="width:100%; height:100%; object-fit:cover; display:none;">
+                  <span id="admin-prod-upload-icon-3" style="font-size: 1.2rem; color: var(--dark-light);">➕</span>
+                </div>
+              </div>
+              <div>
+                <span style="font-size: 0.7rem; color: var(--dark-light); font-weight: 600; display: block; margin-bottom: 4px; text-align: center;">Ảnh phụ 3</span>
+                <div class="image-upload-box" style="border: 2px dashed var(--border); border-radius: var(--radius-md); position: relative; aspect-ratio: 3/4; display: flex; align-items: center; justify-content: center; background-color: var(--light); overflow: hidden; cursor: pointer;">
+                  <input type="file" id="admin-prod-file-4" accept="image/*" style="position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer;">
+                  <img id="admin-prod-preview-4" style="width:100%; height:100%; object-fit:cover; display:none;">
+                  <span id="admin-prod-upload-icon-4" style="font-size: 1.2rem; color: var(--dark-light);">➕</span>
+                </div>
+              </div>
+              <div>
+                <span style="font-size: 0.7rem; color: var(--dark-light); font-weight: 600; display: block; margin-bottom: 4px; text-align: center;">Ảnh phụ 4</span>
+                <div class="image-upload-box" style="border: 2px dashed var(--border); border-radius: var(--radius-md); position: relative; aspect-ratio: 3/4; display: flex; align-items: center; justify-content: center; background-color: var(--light); overflow: hidden; cursor: pointer;">
+                  <input type="file" id="admin-prod-file-5" accept="image/*" style="position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer;">
+                  <img id="admin-prod-preview-5" style="width:100%; height:100%; object-fit:cover; display:none;">
+                  <span id="admin-prod-upload-icon-5" style="font-size: 1.2rem; color: var(--dark-light);">➕</span>
+                </div>
+              </div>
+            </div>
+            <!-- Keep hidden inputs to store the Base64 data -->
+            <input type="hidden" id="admin-prod-img-1">
+            <input type="hidden" id="admin-prod-img-2">
+            <input type="hidden" id="admin-prod-img-3">
+            <input type="hidden" id="admin-prod-img-4">
+            <input type="hidden" id="admin-prod-img-5">
+          </div>
+
+          <div class="form-group">
+            <label for="admin-prod-desc">Mô tả chi tiết sản phẩm *</label>
+            <textarea id="admin-prod-desc" class="form-control" rows="4" required placeholder="Chất liệu linen tơ mềm mại, thấm hút mồ hôi tốt. Kiểu dáng suông dễ phối đồ..."></textarea>
+          </div>
+
+          <div style="display: flex; gap: 12px; margin-top: 24px;">
+            <button type="submit" class="btn btn-primary" style="flex: 1;" id="btn-admin-submit-prod">Thêm sản phẩm</button>
+            <button type="button" class="btn btn-outline" id="btn-admin-delete-prod" style="flex: 1; color: var(--error); border-color: var(--error); display: none;">🗑️ Xóa Sản Phẩm Này</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: CREATE / EDIT BLOG POST
+       ========================================================================== -->
+  <div class="modal-backdrop" id="modal-admin-blog">
+    <div class="modal-card" style="max-width: 650px;">
+      <div class="modal-card-header">
+        <span class="modal-card-title" id="admin-blog-modal-title">Tạo bài viết mới</span>
+        <button id="btn-close-admin-blog" style="font-size: 1.5rem; line-height: 1;">&times;</button>
+      </div>
+      <div class="modal-card-body">
+        <form id="admin-blog-form">
+          <input type="hidden" id="admin-blog-id">
+          
+          <div class="form-group">
+            <label for="admin-blog-title-input">Tiêu đề bài viết *</label>
+            <input type="text" id="admin-blog-title-input" class="form-control" required placeholder="Bí quyết bảo quản trang phục Linen giữ màu & độ mềm tự nhiên">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="admin-blog-category">Chuyên mục *</label>
+              <select id="admin-blog-category" class="form-control" required>
+                <option value="Mẹo Phối Đồ">Mẹo Phối Đồ</option>
+                <option value="Thương Hiệu">Thương Hiệu</option>
+                <option value="Bộ Sưu Tập">Bộ Sưu Tập</option>
+                <option value="Thời Trang Bền Vững">Thời Trang Bền Vững</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="admin-blog-author">Tác giả *</label>
+              <input type="text" id="admin-blog-author" class="form-control" required value="Admin Đẹp và Thơm">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Hình ảnh đại diện bài viết *</label>
+            <div class="image-upload-box" style="border: 2px dashed var(--border); border-radius: var(--radius-md); position: relative; height: 160px; display: flex; align-items: center; justify-content: center; background-color: var(--light); overflow: hidden; cursor: pointer; margin-top: 6px;">
+              <input type="file" id="admin-blog-file" accept="image/*" style="position: absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer;">
+              <img id="admin-blog-preview" style="width:100%; height:100%; object-fit:cover; display:none;">
+              <div id="admin-blog-icon" style="text-align: center; color: var(--dark-light);">
+                <span style="font-size: 2rem; display: block;">📷</span>
+                <span style="font-size: 0.8rem;">Nhấn vào đây để chọn hoặc tải lên ảnh bài viết</span>
+              </div>
+            </div>
+            <input type="hidden" id="admin-blog-img-val">
+          </div>
+
+          <div class="form-group">
+            <label for="admin-blog-excerpt">Tóm tắt bài viết *</label>
+            <input type="text" id="admin-blog-excerpt" class="form-control" required placeholder="Vải linen từ sợi bông tự nhiên cần được chăm sóc nhẹ nhàng...">
+          </div>
+
+          <div class="form-group">
+            <label for="admin-blog-content-input">Nội dung chi tiết bài viết *</label>
+            <textarea id="admin-blog-content-input" class="form-control" rows="6" required placeholder="Nhập nội dung chia sẻ chi tiết..."></textarea>
+          </div>
+
+          <div style="display: flex; gap: 12px; margin-top: 24px;">
+            <button type="submit" class="btn btn-primary" style="flex: 1;" id="btn-admin-submit-blog">Đăng Bài Viết</button>
+            <button type="button" class="btn btn-outline" id="btn-admin-delete-blog" style="flex: 1; color: var(--error); border-color: var(--error); display: none;">🗑️ Xóa Bài Viết</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL: READ BLOG POST DETAIL
+       ========================================================================== -->
+  <div class="modal-backdrop" id="modal-read-blog">
+    <div class="modal-card" style="max-width: 700px;">
+      <div class="modal-card-header">
+        <span class="modal-card-title" id="read-blog-title">Chi Tiết Bài Viết</span>
+        <button id="btn-close-read-blog" style="font-size: 1.5rem; line-height: 1;">&times;</button>
+      </div>
+      <div class="modal-card-body" style="line-height: 1.8;">
+        <img id="read-blog-img" src="" alt="Blog cover" style="width: 100%; height: 300px; object-fit: cover; border-radius: var(--radius-md); margin-bottom: 16px;">
+        <div style="font-size: 0.8rem; color: var(--dark-light); margin-bottom: 12px;" id="read-blog-meta">Ngày đăng: ...</div>
+        <div id="read-blog-content" style="white-space: pre-line; font-size: 0.95rem; color: var(--dark);">
+          <!-- Dynamic details content rendered by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript logic -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script type="module" src="/src/js/app.js"></script>
+</body>
+</html>
