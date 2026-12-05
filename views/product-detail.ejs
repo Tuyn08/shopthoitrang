@@ -1,0 +1,134 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<%
+  const images = (product.images && product.images.length > 0) ? product.images : ['/banner.jpg'];
+  const discountPercent = product.isSale ? Math.round((1 - (product.salePrice / product.price)) * 100) : 0;
+  const stockEntries = Object.entries(product.stock || {});
+%>
+
+<main class="flex-grow" id="main-content">
+  <div class="container section-padding">
+    <!-- Breadcrumbs -->
+    <div style="margin-bottom: 20px; font-size: 0.85rem; color: var(--dark-light);">
+      <a href="/">Cửa hàng</a> &nbsp;/&nbsp;
+      <a href="/?category=<%= encodeURIComponent(product.category) %>"><%= product.category %></a> &nbsp;/&nbsp;
+      <span style="color: var(--dark);"><%= product.name %></span>
+    </div>
+
+    <div
+      class="product-detail-container"
+      id="product-detail-root"
+      data-product="<%= JSON.stringify({
+        id: product.id,
+        name: product.name,
+        price: product.effectivePrice,
+        image: images[0],
+        stock: product.stock || {}
+      }) %>"
+    >
+      <!-- Gallery Column -->
+      <div class="product-gallery">
+        <div class="gallery-main-wrap">
+          <img class="gallery-main-img" id="detail-main-img" src="<%= images[0] %>" alt="<%= product.name %>">
+          <button class="gallery-zoom-btn" id="btn-zoom-main-img" type="button" aria-label="Phóng to">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:20px;height:20px;">
+              <polyline points="15 3 21 3 21 9M9 21 3 21 3 15M21 3 10 14"/>
+            </svg>
+          </button>
+        </div>
+        <div class="gallery-thumbs">
+          <% images.forEach((img, idx) => { %>
+            <img src="<%= img %>" class="gallery-thumb <%= idx === 0 ? 'active' : '' %>" data-src="<%= img %>" alt="Ảnh <%= idx + 1 %>">
+          <% }) %>
+        </div>
+      </div>
+
+      <!-- Specs Column -->
+      <div class="product-specs">
+        <span class="product-specs-brand">Đẹp & Thơm Boutique</span>
+        <h2 class="product-specs-title"><%= product.name %></h2>
+
+        <div class="product-specs-meta">
+          <span>Mã SP: <strong><%= product.sku %></strong></span>
+          <span>&bull;</span>
+          <span>Phân loại: <strong><%= product.category %></strong></span>
+        </div>
+
+        <% if (product.isSale) { %>
+          <div class="product-specs-price" style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 20px;">
+            <span style="color: var(--error); font-size: 1.8rem; font-weight: 700;"><%= formatVnd(product.salePrice) %></span>
+            <span style="color: var(--dark-light); text-decoration: line-through; font-size: 1.2rem; font-weight: normal;"><%= formatVnd(product.price) %></span>
+            <span class="badge badge-error" style="font-size: 0.8rem; font-weight: 700;">SALE -<%= discountPercent %>%</span>
+          </div>
+        <% } else { %>
+          <div class="product-specs-price"><%= formatVnd(product.price) %></div>
+        <% } %>
+
+        <!-- Size select -->
+        <div class="form-group">
+          <div class="specs-option-title">
+            <span>KÍCH THƯỚC:</span>
+            <button class="size-chart-link" id="btn-detail-size-chart" type="button">Bảng size</button>
+          </div>
+          <div class="size-selector" id="detail-sizes-wrap">
+            <% stockEntries.forEach(([size, qty]) => { %>
+              <% if (qty > 0) { %>
+                <button class="size-btn" type="button" data-size="<%= size %>" data-stock="<%= qty %>">
+                  <%= size %> <small style="display:block; font-size:0.6rem; color:var(--dark-light); font-weight:normal;">(<%= qty %>)</small>
+                </button>
+              <% } else { %>
+                <button class="size-btn out-of-stock" type="button" disabled title="Hết hàng" style="opacity: 0.5; background-color: #f1f1f1; cursor: not-allowed; text-decoration: line-through;"><%= size %></button>
+              <% } %>
+            <% }) %>
+          </div>
+        </div>
+
+        <!-- Qty and actions -->
+        <div class="qty-buy-row">
+          <div class="qty-selector">
+            <button class="qty-btn" id="btn-qty-minus" type="button">-</button>
+            <input type="text" class="qty-input" id="detail-qty-input" value="1" readonly>
+            <button class="qty-btn" id="btn-qty-plus" type="button">+</button>
+          </div>
+          <button class="btn btn-primary btn-block" id="btn-add-to-cart-submit" type="button">
+            Thêm Vào Giỏ Hàng
+          </button>
+        </div>
+
+        <!-- Accordion policies -->
+        <div class="specs-accordion">
+          <div class="accordion-item active">
+            <button class="accordion-header" type="button">
+              MÔ TẢ SẢN PHẨM
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="accordion-content">
+              <p style="white-space: pre-line;"><%= product.desc %></p>
+            </div>
+          </div>
+
+          <div class="accordion-item">
+            <button class="accordion-header" type="button">
+              QUY ĐỊNH ĐỔI TRẢ
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="accordion-content">
+              <p>1. Đẹp và Thơm hỗ trợ đổi size hoặc đổi mẫu khác trong vòng <strong>7 ngày</strong> kể từ khi khách nhận hàng thành công.<br>
+              2. Sản phẩm đổi trả phải còn nguyên nhãn mác, chưa qua giặt ủi, không bẩn hay hư hỏng.<br>
+              3. Trường hợp lỗi do nhà sản xuất (tuột chỉ, lỗi vải), shop chịu toàn bộ chi phí vận chuyển thu hồi đổi trả.<br>
+              4. Quý khách vui lòng cung cấp video khui hàng (unboxing) để được giải quyết nhanh nhất.<br>
+              5. Không áp dụng đổi trả với các sản phẩm giảm giá sâu trên 50% (trừ lỗi sản xuất).</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('partials/footer') %>
+<%- include('partials/auth-modals') %>
+<script src="/js/product-detail.js"></script>
+</body>
+</html>

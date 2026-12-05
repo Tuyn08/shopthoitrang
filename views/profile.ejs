@@ -1,0 +1,202 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<main class="flex-grow" id="main-content">
+  <div class="container section-padding">
+    <h3 class="section-title">Trang Khách Hàng</h3>
+    <p class="section-subtitle">Cập nhật thông tin cá nhân, ví voucher và lịch sử đặt hàng</p>
+
+    <div class="profile-layout">
+      <!-- Sidebar -->
+      <div class="profile-sidebar">
+        <div class="profile-card-header">
+          <div class="profile-avatar-placeholder" id="profile-avatar-char"><%= (currentUser.name || 'K').charAt(0).toUpperCase() %></div>
+          <div class="profile-name" id="profile-card-name"><%= currentUser.name %></div>
+          <div style="font-size: 0.8rem; color: var(--dark-light); margin-top: 2px;"><%= currentUser.email %></div>
+          <span class="badge badge-primary" style="margin-top: 8px;"><%= currentUser.role === 'admin' ? 'Quản trị viên' : 'Thành viên' %></span>
+        </div>
+
+        <div class="profile-menu">
+          <button class="profile-menu-item <%= activeTab === 'info' ? 'active' : '' %>" data-profile-tab="info" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            Thông tin cá nhân
+          </button>
+          <button class="profile-menu-item <%= activeTab === 'vouchers' ? 'active' : '' %>" data-profile-tab="vouchers" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            Ví Voucher lễ tết
+          </button>
+          <button class="profile-menu-item <%= activeTab === 'history' ? 'active' : '' %>" data-profile-tab="history" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px;"><path d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></svg>
+            Lịch sử đặt hàng (<%= orders.length %>)
+          </button>
+        </div>
+      </div>
+
+      <!-- Content Panel -->
+      <div class="profile-content-wrap">
+
+        <!-- TAB 1: EDIT PERSONAL INFO & CHANGE PASSWORD -->
+        <div class="profile-card profile-tab-panel" id="profile-tab-info" style="<%= activeTab === 'info' ? '' : 'display: none;' %>">
+          <h4 class="checkout-section-title">Cập Nhật Thông Tin Cá Nhân</h4>
+          <p style="font-size: 0.85rem; color: var(--dark-light); margin-bottom: 20px;">
+            Thông tin này sẽ tự động được điền sẵn khi bạn đặt hàng để tiết kiệm thời gian.
+          </p>
+
+          <form id="profile-edit-form" style="max-width: 560px;">
+            <div class="form-group">
+              <label for="profile-email">Địa chỉ Email (không thể thay đổi)</label>
+              <input type="email" id="profile-email" class="form-control" value="<%= currentUser.email %>" disabled style="background-color: var(--light); cursor: not-allowed;">
+            </div>
+            <div class="form-group">
+              <label for="profile-name">Họ và Tên *</label>
+              <input type="text" id="profile-name" class="form-control" value="<%= currentUser.name %>" required placeholder="Nguyễn Thị Hương">
+            </div>
+            <div class="form-group">
+              <label for="profile-phone">Số Điện Thoại *</label>
+              <input type="tel" id="profile-phone" class="form-control" value="<%= currentUser.phone || '' %>" required placeholder="0987xxxxxx">
+            </div>
+            <div class="form-group">
+              <label for="profile-address">Địa chỉ giao hàng mặc định</label>
+              <input type="text" id="profile-address" class="form-control" value="<%= currentUser.address || '' %>" placeholder="Số nhà, tên đường, phường/xã, quận/huyện...">
+            </div>
+            <div id="profile-edit-msg" style="font-size: 0.85rem; margin-bottom: 12px;"></div>
+            <button type="submit" class="btn btn-primary">Lưu Thông Tin Cá Nhân</button>
+          </form>
+
+          <hr style="border: none; border-top: 1px dashed var(--border); margin: 32px 0;">
+
+          <h4 class="checkout-section-title">Đổi Mật Khẩu</h4>
+          <form id="profile-password-form" style="max-width: 560px;">
+            <div class="form-group">
+              <label for="current-password">Mật khẩu hiện tại *</label>
+              <input type="password" id="current-password" class="form-control" required placeholder="••••••••">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="new-password">Mật khẩu mới *</label>
+                <input type="password" id="new-password" class="form-control" required minlength="6" placeholder="Tối thiểu 6 ký tự">
+              </div>
+              <div class="form-group">
+                <label for="confirm-new-password">Xác nhận mật khẩu mới *</label>
+                <input type="password" id="confirm-new-password" class="form-control" required minlength="6" placeholder="Nhập lại mật khẩu mới">
+              </div>
+            </div>
+            <div id="profile-password-msg" style="font-size: 0.85rem; margin-bottom: 12px;"></div>
+            <button type="submit" class="btn btn-outline">Cập Nhật Mật Khẩu</button>
+          </form>
+        </div>
+
+        <!-- TAB 2: VOUCHER WALLET -->
+        <div class="profile-card profile-tab-panel" id="profile-tab-vouchers" style="<%= activeTab === 'vouchers' ? '' : 'display: none;' %>">
+          <h4 class="checkout-section-title">Voucher Lễ Tết Dành Riêng Cho Bạn</h4>
+          <p style="font-size: 0.85rem; color: var(--dark-light); margin-bottom: 20px;">
+            Sao chép mã voucher và áp dụng trong giỏ hàng để nhận các ưu đãi hấp dẫn từ Đẹp và Thơm Boutique.
+          </p>
+
+          <div class="vouchers-grid">
+            <% if (vouchers.length === 0) { %>
+              <div style="grid-column: 1 / -1; text-align: center; padding: 20px 0; color: var(--dark-light);">
+                Bạn chưa nhận được mã voucher dịp lễ nào. Hãy theo dõi thông báo ưu đãi của shop nhé!
+              </div>
+            <% } else { %>
+              <% vouchers.forEach((v) => { %>
+                <% const disabled = v.used || v.isExpired; %>
+                <div class="voucher-card" style="<%= disabled ? 'opacity: 0.65; filter: grayscale(50%);' : '' %>">
+                  <div class="voucher-icon-wrap" style="<%= disabled ? 'background: #ececec; color: #888;' : '' %>">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                  </div>
+                  <div class="voucher-details">
+                    <span class="voucher-code-label">
+                      MÃ GIẢM GIÁ
+                      <% if (v.used) { %>
+                        <span style="background: #6c757d; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; margin-left: 6px;">ĐÃ SỬ DỤNG</span>
+                      <% } else if (v.isExpired) { %>
+                        <span style="background: #dc3545; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; margin-left: 6px;">ĐÃ HẾT HẠN</span>
+                      <% } else { %>
+                        <span style="background: #28a745; color: #fff; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: 600; margin-left: 6px;">CÒN HẠN</span>
+                      <% } %>
+                    </span>
+                    <span class="voucher-code"><%= v.code %></span>
+                    <span class="voucher-desc"><%= v.desc %></span>
+                    <% if (v.expiryDate) { %>
+                      <div style="font-size: 0.75rem; color: var(--dark-light); margin-top: 4px;">Hạn sử dụng: <strong><%= v.expiryDate %></strong></div>
+                    <% } %>
+                  </div>
+                  <% if (v.used) { %>
+                    <button class="voucher-copy-btn" type="button" disabled style="opacity: 0.5; background: #6c757d; cursor: not-allowed;">ĐÃ DÙNG</button>
+                  <% } else if (v.isExpired) { %>
+                    <button class="voucher-copy-btn" type="button" disabled style="opacity: 0.5; background: #dc3545; cursor: not-allowed;">HẾT HẠN</button>
+                  <% } else { %>
+                    <button class="voucher-copy-btn" type="button" data-code="<%= v.code %>">SAO CHÉP</button>
+                  <% } %>
+                </div>
+              <% }) %>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- TAB 3: ORDER HISTORY -->
+        <div class="profile-card profile-tab-panel" id="profile-tab-history" style="<%= activeTab === 'history' ? '' : 'display: none;' %>">
+          <h4 class="checkout-section-title">Lịch Sử Mua Hàng</h4>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead>
+                <tr>
+                  <th>Mã đơn</th>
+                  <th>Ngày đặt</th>
+                  <th>Sản phẩm</th>
+                  <th>Tổng tiền</th>
+                  <th>Trạng thái</th>
+                  <th>Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                <% if (orders.length === 0) { %>
+                  <tr>
+                    <td colspan="6" class="text-center" style="padding: 24px 0;">Bạn chưa đặt đơn hàng nào.</td>
+                  </tr>
+                <% } else { %>
+                  <% orders.forEach((order) => { %>
+                    <%
+                      let statusClass = 'badge-warning';
+                      if (order.status === 'Đã hoàn thành') statusClass = 'badge-success';
+                      else if (order.status === 'Đã hủy') statusClass = 'badge-error';
+                      else if (order.status === 'Đang giao hàng') statusClass = 'badge-primary';
+                    %>
+                    <tr>
+                      <td><a href="/track-order?code=<%= encodeURIComponent(order.code) %>" style="text-decoration: underline;"><strong>#<%= order.code %></strong></a></td>
+                      <td><%= order.date %></td>
+                      <td>
+                        <div style="max-height: 80px; overflow-y: auto; line-height: 1.4;">
+                          <% (order.products || []).forEach((p) => { %>
+                            <div><%= p.name %> (Size <%= p.size %> &times;<%= p.qty %>)</div>
+                          <% }) %>
+                        </div>
+                      </td>
+                      <td><strong><%= formatVnd(order.total) %></strong></td>
+                      <td><span class="badge <%= statusClass %>"><%= order.status %></span></td>
+                      <td>
+                        <% if (order.status === 'Đang xử lý') { %>
+                          <button class="btn btn-outline btn-sm btn-customer-cancel-order" type="button" data-code="<%= order.code %>" style="color: var(--error); border-color: var(--error);">Hủy Đơn</button>
+                        <% } else { %>
+                          -
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                <% } %>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('partials/footer') %>
+<%- include('partials/auth-modals') %>
+<script src="/js/profile.js"></script>
+</body>
+</html>

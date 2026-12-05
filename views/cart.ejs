@@ -1,0 +1,213 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<%
+  const nameParts = currentUser ? String(currentUser.name || '').trim().split(/\s+/) : [];
+  const defaultFirstName = nameParts.length > 1 ? nameParts[0] : '';
+  const defaultLastName = nameParts.length > 1 ? nameParts.slice(1).join(' ') : (nameParts[0] || '');
+%>
+
+<main class="flex-grow" id="main-content">
+  <div class="container section-padding">
+    <h3 class="section-title">Giỏ Hàng & Thanh Toán</h3>
+    <p class="section-subtitle">Hoàn thành đơn hàng của bạn</p>
+
+    <!-- Step navigation indicator -->
+    <div class="checkout-steps-nav">
+      <div class="step-indicator active" id="step-indicator-1">
+        <span class="step-indicator-num">1</span> Giỏ Hàng
+      </div>
+      <div class="step-separator" id="step-separator-1"></div>
+      <div class="step-indicator" id="step-indicator-2">
+        <span class="step-indicator-num">2</span> Thông Tin Giao Hàng
+      </div>
+      <div class="step-separator" id="step-separator-2"></div>
+      <div class="step-indicator" id="step-indicator-3">
+        <span class="step-indicator-num">3</span> Thanh Toán & Hoàn Tất
+      </div>
+    </div>
+
+    <!-- Checkout layouts -->
+    <div class="checkout-layout" id="checkout-main-content">
+      <!-- LEFT PANEL -->
+      <div class="checkout-left" id="checkout-left-panel">
+
+        <!-- STEP 1: CART ITEMS -->
+        <div id="checkout-step-1-content">
+          <h4 class="checkout-section-title">Sản phẩm trong giỏ</h4>
+          <div class="cart-items-list" id="checkout-cart-items-list"></div>
+          <div class="flex-between" style="margin-top: 24px;">
+            <a href="/" class="btn btn-outline">Tiếp tục mua sắm</a>
+            <button class="btn btn-primary" id="btn-go-to-step-2" type="button">Điền thông tin đặt hàng</button>
+          </div>
+        </div>
+
+        <!-- STEP 2: SHIPPING INFO -->
+        <div id="checkout-step-2-content" style="display: none;">
+          <h4 class="checkout-section-title">Thông tin giao hàng</h4>
+
+          <div id="checkout-guest-notice" style="background-color: var(--primary-light); padding: 12px 16px; border-radius: var(--radius-md); font-size: 0.85rem; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; border: 1px solid var(--border);">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:16px;height:16px;color:var(--primary);flex-shrink:0;">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/>
+            </svg>
+            <span>
+              <% if (currentUser) { %>
+                Bạn đang đặt hàng bằng tài khoản thành viên: <strong><%= currentUser.name %> (<%= currentUser.email %>)</strong>.
+              <% } else { %>
+                Bạn đang mua hàng với tư cách <strong>Khách vãng lai</strong> (không cần đăng nhập). Sau khi đặt hàng, bạn có thể theo dõi đơn tại mục <a href="/track-order" style="color: var(--primary-hover); font-weight: 600; text-decoration: underline;">Tra Cứu Đơn</a>, hoặc <a href="#" id="checkout-login-link" style="color: var(--primary-hover); font-weight: 600; text-decoration: underline;">Đăng nhập / Đăng ký</a>.
+              <% } %>
+            </span>
+          </div>
+
+          <form id="shipping-info-form">
+            <div class="form-group">
+              <label for="checkout-email">Địa chỉ Email *</label>
+              <input type="email" id="checkout-email" class="form-control" required value="<%= currentUser ? currentUser.email : '' %>" placeholder="example@gmail.com">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="checkout-firstname">Họ *</label>
+                <input type="text" id="checkout-firstname" class="form-control" required value="<%= defaultFirstName %>" placeholder="Nguyễn">
+              </div>
+              <div class="form-group">
+                <label for="checkout-lastname">Tên *</label>
+                <input type="text" id="checkout-lastname" class="form-control" required value="<%= defaultLastName %>" placeholder="Thị Hương">
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="checkout-phone">Số điện thoại *</label>
+              <input type="tel" id="checkout-phone" class="form-control" required value="<%= currentUser ? (currentUser.phone || '') : '' %>" placeholder="0987xxxxxx">
+            </div>
+            <div class="form-group">
+              <label for="checkout-city">Tỉnh / Thành phố *</label>
+              <select id="checkout-city" class="form-control" required>
+                <option value="">-- Chọn Tỉnh / Thành phố --</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="checkout-address">Địa chỉ chi tiết (Số nhà, Tên đường, Phường/Xã, Quận/Huyện) *</label>
+              <input type="text" id="checkout-address" class="form-control" required value="<%= currentUser ? (currentUser.address || '') : '' %>" placeholder="Số 10, đường Tạ Quang Bửu, Quận Hai Bà Trưng">
+            </div>
+
+            <h4 class="checkout-section-title" style="margin-top: 30px;">Phương thức vận chuyển</h4>
+            <div class="shipping-options">
+              <div class="shipping-option-card active" data-ship-type="standard">
+                <div>
+                  <strong style="display: block; font-size: 0.95rem;">Giao hàng tiêu chuẩn</strong>
+                  <span style="font-size: 0.8rem; color: var(--dark-light);">2-4 ngày (Miễn phí cho đơn từ 500.000 đ)</span>
+                </div>
+                <span style="font-weight: 700; color: var(--success);" id="label-standard-ship">25.000 đ</span>
+              </div>
+              <div class="shipping-option-card" data-ship-type="express">
+                <div>
+                  <strong style="display: block; font-size: 0.95rem;">Giao hàng hỏa tốc</strong>
+                  <span style="font-size: 0.8rem; color: var(--dark-light);">Thời gian nhận: Trong ngày</span>
+                </div>
+                <span style="font-weight: 700; color: var(--dark-light);">30.000 đ</span>
+              </div>
+            </div>
+
+            <div class="flex-between">
+              <button type="button" class="btn btn-outline" id="btn-back-to-step-1">Quay lại giỏ hàng</button>
+              <button type="submit" class="btn btn-primary">Bước tiếp theo</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- STEP 3: PAYMENT -->
+        <div id="checkout-step-3-content" style="display: none;">
+          <h4 class="checkout-section-title">Phương thức thanh toán</h4>
+          <div class="payment-methods">
+            <div class="payment-method-card active" data-pay-method="COD">
+              <div class="payment-method-card-header">
+                <span>Thanh toán khi nhận hàng (COD)</span>
+                <input type="radio" name="payment_method" value="COD" checked>
+              </div>
+              <p style="font-size: 0.8rem; color: var(--dark-light);">Bạn sẽ thanh toán bằng tiền mặt cho shipper khi đơn hàng được giao đến địa chỉ của bạn.</p>
+            </div>
+
+            <div class="payment-method-card" data-pay-method="BANK">
+              <div class="payment-method-card-header">
+                <span>Chuyển khoản ngân hàng (QR Code)</span>
+                <input type="radio" name="payment_method" value="BANK">
+              </div>
+              <p style="font-size: 0.8rem; color: var(--dark-light);">Chuyển khoản nhanh 24/7 bằng quét mã QR trực tiếp qua các ứng dụng ngân hàng.</p>
+              <div class="qr-code-area" id="checkout-bank-qr-area">
+                <img src="" id="checkout-qr-img" class="qr-image" alt="Mã QR chuyển khoản ngân hàng">
+                <div style="background-color: var(--white); padding: 12px; border-radius: var(--radius-md); font-size: 0.8rem; border: 1.5px dashed var(--accent); margin-top: 8px;">
+                  <p>Ngân hàng: <strong>Vietcombank</strong></p>
+                  <p>Số tài khoản: <strong>0123456789</strong></p>
+                  <p>Chủ tài khoản: <strong>DEP VA THOM BOUTIQUE</strong></p>
+                  <p>Nội dung CK: <strong id="checkout-qr-memo">DVTxxxxxx</strong></p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex-between">
+            <button type="button" class="btn btn-outline" id="btn-back-to-step-2">Quay lại thông tin</button>
+            <button type="button" class="btn btn-accent" id="btn-submit-order">Xác Nhận Đặt Hàng</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: ORDER SUMMARY -->
+      <div class="checkout-right">
+        <h4 class="checkout-summary-title">Tóm tắt đơn hàng</h4>
+        <div class="summary-items-mini" id="checkout-summary-items-mini"></div>
+
+        <div class="coupon-box">
+          <input type="text" id="checkout-coupon-input" class="form-control form-control-sm" placeholder="Nhập mã khuyến mãi...">
+          <button class="btn btn-outline btn-sm" id="btn-apply-coupon" type="button">Áp dụng</button>
+        </div>
+        <div id="checkout-coupon-message" style="font-size: 0.8rem; margin-bottom: 12px;"></div>
+
+        <div class="price-summary-rows">
+          <div class="price-row">
+            <span>Tạm tính</span>
+            <span id="summary-subtotal">0 đ</span>
+          </div>
+          <div class="price-row discount" id="summary-discount-row" style="display: none;">
+            <span>Mã giảm giá (<span id="summary-discount-code"></span>)</span>
+            <span id="summary-discount-value">-0 đ</span>
+          </div>
+          <div class="price-row">
+            <span>Phí vận chuyển</span>
+            <span id="summary-shipping">0 đ</span>
+          </div>
+          <div class="price-row total" style="margin-top: 10px;">
+            <span>Tổng thanh toán</span>
+            <span id="summary-total">0 đ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUCCESS SCREEN -->
+    <div id="checkout-success-view" style="display: none;">
+      <div class="order-success-card">
+        <div class="success-icon-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </div>
+        <h4 class="about-h3" style="margin-bottom: 12px; color: var(--success);">Đặt Hàng Thành Công!</h4>
+        <p style="color: var(--dark-light); margin-bottom: 20px; font-size: 0.95rem;">
+          Cảm ơn bạn đã lựa chọn Đẹp và Thơm Boutique. Đơn hàng <strong id="success-order-code"></strong> đang được xử lý.<br>
+          Hotline hỗ trợ: <%= site.hotline %>.
+        </p>
+        <div id="success-order-details" style="margin-bottom: 24px;"></div>
+        <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
+          <a href="/track-order" id="btn-success-track-order" class="btn btn-outline">Theo Dõi Đơn Hàng</a>
+          <a href="/" class="btn btn-primary">Tiếp tục mua hàng</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<%- include('partials/footer') %>
+<%- include('partials/auth-modals') %>
+<script src="/js/cart.js"></script>
+</body>
+</html>

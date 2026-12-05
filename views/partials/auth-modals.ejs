@@ -1,0 +1,129 @@
+  <!-- MODAL: AUTHENTICATION (LOGIN / SIGNUP / FORGOT PASSWORD) -->
+  <div class="modal-backdrop" id="modal-auth">
+    <div class="modal-card">
+      <div class="modal-card-header">
+        <span class="modal-card-title">Tài Khoản</span>
+        <button id="btn-close-auth" type="button" style="font-size: 1.5rem; line-height: 1;">&times;</button>
+      </div>
+      <div class="modal-card-body">
+
+        <div class="modal-tabs">
+          <button class="modal-tab-btn active" id="btn-tab-login" type="button">ĐĂNG NHẬP</button>
+          <button class="modal-tab-btn" id="btn-tab-signup" type="button">ĐĂNG KÝ</button>
+        </div>
+
+        <!-- LOGIN FORM -->
+        <div class="modal-tab-content active" id="modal-login-form-wrap">
+          <form id="login-form">
+            <div class="form-group">
+              <label for="login-email">Địa chỉ Email *</label>
+              <input type="email" id="login-email" class="form-control" required placeholder="nhapemail@gmail.com">
+            </div>
+            <div class="form-group">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <label for="login-password" style="margin-bottom:0;">Mật khẩu *</label>
+                <a href="#" id="btn-open-forgot-pass" style="font-size: 0.75rem; color: var(--accent-hover); text-decoration: underline;">Quên mật khẩu?</a>
+              </div>
+              <input type="password" id="login-password" class="form-control" required placeholder="••••••••">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Đăng Nhập</button>
+          </form>
+        </div>
+
+        <!-- SIGNUP FORM -->
+        <div class="modal-tab-content" id="modal-signup-form-wrap">
+          <form id="signup-form">
+            <div class="form-group">
+              <label for="signup-name">Họ và Tên *</label>
+              <input type="text" id="signup-name" class="form-control" required placeholder="Nguyễn Văn A">
+            </div>
+            <div class="form-group">
+              <label for="signup-email">Địa chỉ Email *</label>
+              <input type="email" id="signup-email" class="form-control" required placeholder="nhapemail@gmail.com">
+            </div>
+            <div class="form-group">
+              <label for="signup-phone">Số Điện Thoại *</label>
+              <input type="tel" id="signup-phone" class="form-control" required placeholder="0987xxxxxx">
+            </div>
+            <div class="form-group">
+              <label for="signup-password">Mật khẩu *</label>
+              <input type="password" id="signup-password" class="form-control" required minlength="6" placeholder="Tối thiểu 6 ký tự">
+            </div>
+            <div class="form-group">
+              <label for="signup-confirm-password">Xác nhận mật khẩu *</label>
+              <input type="password" id="signup-confirm-password" class="form-control" required minlength="6" placeholder="Nhập lại mật khẩu">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Đăng Ký Thành Viên</button>
+          </form>
+        </div>
+
+        <!-- FORGOT PASSWORD FORM -->
+        <div class="modal-tab-content" id="modal-forgot-form-wrap">
+          <form id="forgot-password-form">
+            <div class="form-group">
+              <label for="forgot-email">Địa chỉ Email đã đăng ký *</label>
+              <input type="email" id="forgot-email" class="form-control" required placeholder="nhapemail@gmail.com">
+            </div>
+            <div class="form-group">
+              <label for="forgot-phone">Số điện thoại xác minh *</label>
+              <input type="tel" id="forgot-phone" class="form-control" required placeholder="0987xxxxxx">
+            </div>
+            <div class="form-group">
+              <label for="forgot-new-password">Mật khẩu mới *</label>
+              <input type="password" id="forgot-new-password" class="form-control" required minlength="6" placeholder="Tối thiểu 6 ký tự">
+            </div>
+            <div class="form-group">
+              <label for="forgot-confirm-password">Xác nhận mật khẩu mới *</label>
+              <input type="password" id="forgot-confirm-password" class="form-control" required minlength="6" placeholder="Nhập lại mật khẩu mới">
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Đặt Lại Mật Khẩu</button>
+            <a href="#" id="btn-back-to-login" style="font-size: 0.8rem; color: var(--dark-light); display: block; margin-top: 14px; text-align: center; text-decoration: underline;">&larr; Quay lại Đăng Nhập</a>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SIZE CHART -->
+  <div class="modal-backdrop" id="modal-size-chart">
+    <div class="modal-card">
+      <div class="modal-card-header">
+        <span class="modal-card-title">Bảng Hướng Dẫn Chọn Size</span>
+        <button id="btn-close-size-chart" type="button" style="font-size: 1.5rem; line-height: 1;">&times;</button>
+      </div>
+      <div class="modal-card-body">
+        <p style="font-size: 0.85rem; color: var(--dark-light);">
+          Quần áo tại Đẹp và Thơm Boutique được thiết kế theo phom dáng suông rộng rãi thoải mái. Nếu bạn phân vân giữa hai size, hãy ưu tiên chọn theo chiều cao hoặc phong cách mặc rộng mong muốn.
+        </p>
+        <table class="size-chart-table">
+          <thead>
+            <tr>
+              <th>Size</th>
+              <th>Chiều Cao (cm)</th>
+              <th>Cân Nặng (kg)</th>
+              <th>Vòng Ngực (cm)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>S</strong></td><td>150 - 158</td><td>42 - 48</td><td>80 - 84</td></tr>
+            <tr><td><strong>M</strong></td><td>156 - 164</td><td>49 - 55</td><td>85 - 89</td></tr>
+            <tr><td><strong>L</strong></td><td>162 - 170</td><td>56 - 65</td><td>90 - 95</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size: 0.75rem; color: var(--accent-hover); margin-top: 16px; font-weight: 500;">
+          * Lưu ý: Chất liệu Linen thô co rút nhẹ (khoảng 2-3%) sau lần giặt đầu tiên, các thông số trên đã được tính toán bù trừ độ co.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMAGE LIGHTBOX -->
+  <div class="modal-backdrop" id="modal-lightbox">
+    <div class="lightbox-card">
+      <button id="btn-close-lightbox" type="button" class="lightbox-close" aria-label="Đóng">&times;</button>
+      <img id="lightbox-img" src="" alt="Phóng to sản phẩm">
+    </div>
+  </div>
+
+  <script src="/js/main.js"></script>

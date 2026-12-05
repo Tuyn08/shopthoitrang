@@ -2,20 +2,20 @@
   "name": "dep-va-thom-boutique",
   "version": "1.0.0",
   "description": "Cửa hàng thời trang thiết kế Đẹp và Thơm Boutique",
-  "main": "index.html",
+  "main": "server/server.js",
   "scripts": {
-    "dev": "vite --host",
-    "server": "node server/server.js",
-    "build": "vite build",
-    "preview": "vite preview"
-  },
-  "devDependencies": {
-    "vite": "^5.2.0"
+    "start": "node server/server.js",
+    "dev": "nodemon --watch server --watch views -e js,ejs server/server.js",
+    "seed": "node seed/index.js"
   },
   "dependencies": {
-    "cors": "^2.8.6",
     "dotenv": "^18.0.2",
+    "ejs": "^7.0.2",
     "express": "^5.2.1",
+    "express-session": "^1.19.0",
     "pg": "^8.23.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
   }
 }

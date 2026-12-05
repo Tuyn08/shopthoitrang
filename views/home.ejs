@@ -1,0 +1,178 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<main class="flex-grow" id="main-content">
+  <!-- Hero Banner -->
+  <div class="container">
+    <div class="hero-slider">
+      <div class="hero-slide active" style="background-image: url('/banner.jpg');">
+        <div class="hero-overlay"></div>
+        <div class="hero-content">
+          <span class="hero-tag">Bộ Sưu Tập Thủ Công &bull; Natural Linen</span>
+          <h1 class="hero-title">Đẹp thanh lịch,<br>Thơm tự nhiên</h1>
+          <p class="hero-desc">Trang phục thiết kế từ chất liệu linen tơ và sợi tre dệt organic, nâng niu làn da và lưu giữ hương thảo mộc dịu nhẹ.</p>
+          <div class="hero-cta-row">
+            <a href="#shop-anchor" class="btn btn-primary">Khám Phá Bộ Sưu Tập</a>
+            <a href="/about" class="btn btn-hero-ghost">Câu chuyện thương hiệu</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Editorial Brand Highlights Strip -->
+  <section class="trust-strip-wrap" aria-label="Giá trị Đẹp và Thơm">
+    <div class="container">
+      <div class="trust-strip">
+        <div class="trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+          </svg>
+          <div>
+            <strong>100% Vải Sợi Tự Nhiên</strong>
+            <span>Linen tơ, lụa thô và sợi tre organic thoáng nhẹ</span>
+          </div>
+        </div>
+        <div class="trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+          </svg>
+          <div>
+            <strong>Ướp Hương Thảo Mộc</strong>
+            <span>Tinh dầu oải hương và sả chanh trước khi giao</span>
+          </div>
+        </div>
+        <div class="trust-item">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M5 12h14M13 5l7 7-7 7"/>
+          </svg>
+          <div>
+            <strong>Đổi Size Trong 7 Ngày</strong>
+            <span>Miễn phí giao tiêu chuẩn cho đơn từ 500.000 đ</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Shop Content Area -->
+  <div class="container section-padding" id="shop-anchor">
+    <div class="section-heading-block">
+      <span class="section-kicker">Cửa hàng trực tuyến</span>
+      <h2 class="section-title">Thiết Kế Mới Nhất</h2>
+      <p class="section-subtitle">Chất liệu tự nhiên &bull; Phom dáng phóng khoáng</p>
+    </div>
+
+    <!-- Filter & Search Bar (Server-side GET query) -->
+    <div class="filter-bar">
+      <div class="categories-pills">
+        <% categories.forEach((cat) => { %>
+          <a
+            href="/?category=<%= encodeURIComponent(cat) %>&q=<%= encodeURIComponent(searchQuery) %>&sort=<%= encodeURIComponent(sortOption) %>#shop-anchor"
+            class="category-pill <%= activeCategory === cat ? 'active' : '' %>"
+          ><%= cat %></a>
+        <% }) %>
+      </div>
+
+      <form class="search-sort-row" method="GET" action="/#shop-anchor">
+        <input type="hidden" name="category" value="<%= activeCategory %>">
+        <div class="search-input-wrap">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="text" name="q" value="<%= searchQuery %>" class="form-control" placeholder="Tìm kiếm tên sản phẩm, mã SKU...">
+        </div>
+
+        <div class="sort-select-wrap">
+          <select name="sort" class="form-control" aria-label="Sắp xếp sản phẩm" onchange="this.form.submit()">
+            <option value="newest" <%= sortOption === 'newest' ? 'selected' : '' %>>Mới nhất</option>
+            <option value="price-asc" <%= sortOption === 'price-asc' ? 'selected' : '' %>>Giá tăng dần</option>
+            <option value="price-desc" <%= sortOption === 'price-desc' ? 'selected' : '' %>>Giá giảm dần</option>
+          </select>
+        </div>
+      </form>
+    </div>
+
+    <!-- Product Grid -->
+    <div class="product-grid">
+      <% if (products.length === 0) { %>
+        <div class="empty-state-box">
+          <p class="empty-state-title">Không tìm thấy sản phẩm phù hợp</p>
+          <p class="empty-state-desc">Thử từ khóa khác hoặc quay lại danh mục tất cả thiết kế mới nhất.</p>
+          <% if (activeCategory !== 'Tất cả' || searchQuery) { %>
+            <a href="/#shop-anchor" class="btn btn-outline btn-sm" style="margin-top: 16px;">Xem tất cả sản phẩm</a>
+          <% } %>
+        </div>
+      <% } else { %>
+        <% products.forEach((p, idx) => { %>
+          <%
+            const discountPercent = p.isSale ? Math.round((1 - (p.salePrice / p.price)) * 100) : 0;
+            const availSizes = Object.entries(p.stock || {}).filter(([, qty]) => qty > 0).map(([s]) => s);
+            const primaryImg = (p.images && p.images[0]) ? p.images[0] : '/banner.jpg';
+          %>
+          <a href="/products/<%= encodeURIComponent(p.id) %>" class="product-card reveal-card" style="--i: <%= idx %>;">
+            <div class="product-card-img-wrap">
+              <img class="product-card-img" src="<%= primaryImg %>" alt="<%= p.name %>" loading="lazy">
+              <% if (p.isSale) { %>
+                <span class="product-card-badge sale-badge">-<%= discountPercent %>%</span>
+              <% } else if (p.sales > 50) { %>
+                <span class="product-card-badge">Best Seller</span>
+              <% } %>
+              <div class="product-card-actions">
+                <span class="quick-view-pill">Xem chi tiết</span>
+              </div>
+            </div>
+            <div class="product-card-info">
+              <span class="product-card-category"><%= p.category %></span>
+              <h3 class="product-card-title"><%= p.name %></h3>
+              <div class="product-card-price-row">
+                <% if (p.isSale) { %>
+                  <span class="product-card-price price-sale"><%= formatVnd(p.salePrice) %></span>
+                  <span class="product-card-price-old"><%= formatVnd(p.price) %></span>
+                <% } else { %>
+                  <span class="product-card-price"><%= formatVnd(p.price) %></span>
+                <% } %>
+              </div>
+              <div class="size-chip-row">
+                <% if (availSizes.length > 0) { %>
+                  <% availSizes.forEach((sz) => { %>
+                    <span class="size-chip"><%= sz %></span>
+                  <% }) %>
+                <% } else { %>
+                  <span class="size-chip out">Hết hàng</span>
+                <% } %>
+              </div>
+            </div>
+          </a>
+        <% }) %>
+      <% } %>
+    </div>
+
+    <!-- Pagination -->
+    <% if (totalPages > 1) { %>
+      <div class="pagination-container" style="margin-top: 40px; justify-content: center;">
+        <span class="pagination-info">Trang <strong><%= page %></strong> / <%= totalPages %> (<%= total %> sản phẩm)</span>
+        <div class="pagination-controls">
+          <% if (page > 1) { %>
+            <a class="pagination-btn" href="/?category=<%= encodeURIComponent(activeCategory) %>&q=<%= encodeURIComponent(searchQuery) %>&sort=<%= encodeURIComponent(sortOption) %>&page=<%= page - 1 %>#shop-anchor">&laquo; Trước</a>
+          <% } %>
+          <% for (let i = 1; i <= totalPages; i++) { %>
+            <% if (i === 1 || i === totalPages || (i >= page - 1 && i <= page + 1)) { %>
+              <a class="pagination-btn <%= i === page ? 'active' : '' %>" href="/?category=<%= encodeURIComponent(activeCategory) %>&q=<%= encodeURIComponent(searchQuery) %>&sort=<%= encodeURIComponent(sortOption) %>&page=<%= i %>#shop-anchor"><%= i %></a>
+            <% } else if (i === page - 2 || i === page + 2) { %>
+              <span style="padding: 0 4px; color: var(--dark-light);">...</span>
+            <% } %>
+          <% } %>
+          <% if (page < totalPages) { %>
+            <a class="pagination-btn" href="/?category=<%= encodeURIComponent(activeCategory) %>&q=<%= encodeURIComponent(searchQuery) %>&sort=<%= encodeURIComponent(sortOption) %>&page=<%= page + 1 %>#shop-anchor">Sau &raquo;</a>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+  </div>
+</main>
+
+<%- include('partials/footer') %>
+<%- include('partials/auth-modals') %>
+</body>
+</html>

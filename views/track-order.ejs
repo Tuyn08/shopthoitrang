@@ -1,0 +1,143 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<main class="flex-grow" id="main-content">
+  <div class="container section-padding">
+    <h3 class="section-title">Tra Cứu & Theo Dõi Đơn Hàng</h3>
+    <p class="section-subtitle">Xem lịch sử mua hàng & trạng thái giao hàng không cần đăng nhập</p>
+
+    <!-- Search Card -->
+    <div class="track-search-card">
+      <form method="GET" action="/track-order" id="track-order-form" class="track-search-grid">
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="track-code">Mã đơn hàng</label>
+          <input type="text" id="track-code" name="code" class="form-control" value="<%= queryCode %>" placeholder="Ví dụ: DVT123456">
+        </div>
+        <div class="form-group" style="margin-bottom: 0;">
+          <label for="track-contact">Số điện thoại hoặc Email đặt hàng</label>
+          <input type="text" id="track-contact" name="contact" class="form-control" value="<%= queryContact %>" placeholder="Nhập SĐT hoặc Email để xem toàn bộ lịch sử đơn">
+        </div>
+        <div style="display: flex; align-items: flex-end;">
+          <button type="submit" class="btn btn-primary btn-block" style="height: 44px;">Tra Cứu Đơn</button>
+        </div>
+      </form>
+      <p style="font-size: 0.8rem; color: var(--dark-light); margin-top: 12px;">
+        Mẹo: Nhập <strong>Mã đơn hàng</strong> để theo dõi nhanh 1 đơn cụ thể, hoặc nhập <strong>Số điện thoại / Email</strong> để xem toàn bộ lịch sử các đơn bạn đã đặt.
+      </p>
+    </div>
+
+    <!-- Results -->
+    <% if (searched) { %>
+      <% if (orders.length === 0) { %>
+        <div class="profile-card" style="text-align: center; padding: 40px 24px; margin-top: 24px;">
+          <p style="color: var(--dark-light); font-size: 0.95rem;">
+            Không tìm thấy đơn hàng nào khớp với thông tin bạn nhập. Vui lòng kiểm tra lại Mã đơn, SĐT hoặc Email.
+          </p>
+        </div>
+      <% } else { %>
+        <div style="margin-top: 28px; display: flex; flex-direction: column; gap: 22px;">
+          <div style="font-size: 0.9rem; color: var(--dark-light);">
+            Tìm thấy <strong><%= orders.length %></strong> đơn hàng:
+          </div>
+
+          <% orders.forEach((order) => { %>
+            <%
+              const isCancelled = order.status === 'Đã hủy';
+              const stepIdx = order.status === 'Đã hoàn thành' ? 3 : (order.status === 'Đang giao hàng' ? 2 : 1);
+              let badgeClass = 'badge-warning';
+              if (order.status === 'Đã hoàn thành') badgeClass = 'badge-success';
+              else if (order.status === 'Đã hủy') badgeClass = 'badge-error';
+              else if (order.status === 'Đang giao hàng') badgeClass = 'badge-primary';
+            %>
+            <div class="track-order-card">
+              <div class="track-order-header">
+                <div>
+                  <span style="font-size: 0.8rem; color: var(--dark-light);">MÃ ĐƠN HÀNG</span>
+                  <h4 style="font-family: var(--font-title); font-size: 1.3rem; color: var(--dark);">#<%= order.code %></h4>
+                  <span style="font-size: 0.8rem; color: var(--dark-light);">Ngày đặt: <%= order.date %> &bull; Thanh toán: <%= order.paymentMethod === 'BANK' ? 'Chuyển khoản QR' : 'COD' %></span>
+                </div>
+                <div style="text-align: right;">
+                  <span class="badge <%= badgeClass %>" style="font-size: 0.8rem; padding: 6px 12px;"><%= order.status %></span>
+                  <div style="margin-top: 8px; font-size: 1.1rem; font-weight: 700; color: var(--primary-hover);"><%= formatVnd(order.total) %></div>
+                </div>
+              </div>
+
+              <!-- Status Timeline -->
+              <% if (!isCancelled) { %>
+                <div class="order-timeline">
+                  <div class="timeline-step <%= stepIdx >= 1 ? 'done' : '' %>">
+                    <div class="timeline-dot">1</div>
+                    <div class="timeline-label">Đang xử lý</div>
+                  </div>
+                  <div class="timeline-line <%= stepIdx >= 2 ? 'done' : '' %>"></div>
+                  <div class="timeline-step <%= stepIdx >= 2 ? 'done' : '' %>">
+                    <div class="timeline-dot">2</div>
+                    <div class="timeline-label">Đang giao hàng</div>
+                  </div>
+                  <div class="timeline-line <%= stepIdx >= 3 ? 'done' : '' %>"></div>
+                  <div class="timeline-step <%= stepIdx >= 3 ? 'done' : '' %>">
+                    <div class="timeline-dot">3</div>
+                    <div class="timeline-label">Đã hoàn thành</div>
+                  </div>
+                </div>
+              <% } else { %>
+                <div style="background: #fcece9; color: var(--error); padding: 10px 14px; border-radius: var(--radius-md); font-size: 0.85rem; margin: 14px 0;">
+                  Đơn hàng này đã bị hủy.
+                </div>
+              <% } %>
+
+              <!-- Order Details Grid -->
+              <div class="track-order-body">
+                <div>
+                  <h5 style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--dark-light); margin-bottom: 10px;">Sản phẩm đã đặt</h5>
+                  <ul class="track-items-list">
+                    <% (order.products || []).forEach((item) => { %>
+                      <li>
+                        <span><strong><%= item.name %></strong> (Size <%= item.size %> &times; <%= item.qty %>)</span>
+                        <span><%= formatVnd((item.price || 0) * (item.qty || 1)) %></span>
+                      </li>
+                    <% }) %>
+                  </ul>
+                </div>
+
+                <div>
+                  <h5 style="font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--dark-light); margin-bottom: 10px;">Thông tin giao hàng</h5>
+                  <p style="font-size: 0.85rem; margin-bottom: 4px;"><strong>Người nhận:</strong> <%= order.customer %></p>
+                  <p style="font-size: 0.85rem; margin-bottom: 4px;"><strong>SĐT:</strong> <%= order.phone %></p>
+                  <p style="font-size: 0.85rem; margin-bottom: 4px;"><strong>Email:</strong> <%= order.email %></p>
+                  <p style="font-size: 0.85rem; margin-bottom: 8px;"><strong>Địa chỉ:</strong> <%= order.address %></p>
+                  <div style="border-top: 1px dashed var(--border); padding-top: 8px; font-size: 0.85rem;">
+                    <div class="flex-between"><span>Tạm tính:</span><span><%= formatVnd(order.subtotal) %></span></div>
+                    <div class="flex-between"><span>Phí vận chuyển:</span><span><%= order.shippingCost === 0 ? 'Miễn phí' : formatVnd(order.shippingCost) %></span></div>
+                    <% if (order.discount > 0) { %>
+                      <div class="flex-between" style="color: var(--error);"><span>Giảm giá (<%= order.appliedVoucherCode || '' %>):</span><span>-<%= formatVnd(order.discount) %></span></div>
+                    <% } %>
+                    <div class="flex-between" style="font-weight: 700; margin-top: 4px;"><span>Tổng thanh toán:</span><span><%= formatVnd(order.total) %></span></div>
+                  </div>
+                </div>
+              </div>
+
+              <% if (order.status === 'Đang xử lý') { %>
+                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end;">
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm btn-guest-cancel-order"
+                    data-code="<%= order.code %>"
+                    data-contact="<%= queryContact %>"
+                    style="color: var(--error); border-color: var(--error);"
+                  >Hủy Đơn Hàng</button>
+                </div>
+              <% } %>
+            </div>
+          <% }) %>
+        </div>
+      <% } %>
+    <% } %>
+  </div>
+</main>
+
+<%- include('partials/footer') %>
+<%- include('partials/auth-modals') %>
+<script src="/js/track-order.js"></script>
+</body>
+</html>

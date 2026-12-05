@@ -1,0 +1,45 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<main class="flex-grow" id="main-content">
+  <div class="container section-padding">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px; flex-wrap: wrap; gap: 16px;">
+      <div>
+        <h3 class="section-title" style="text-align: left; margin-bottom: 4px;">Blog & Nhật Ký Cửa Hàng</h3>
+        <p class="section-subtitle" style="text-align: left; margin-bottom: 0;">Góc chia sẻ thời trang thiết kế, phong cách sống mộc mạc và câu chuyện Đẹp & Thơm</p>
+      </div>
+      <% if (currentUser && currentUser.role === 'admin') { %>
+        <a href="/admin#blog" class="btn btn-primary">Quản Lý Bài Viết</a>
+      <% } %>
+    </div>
+
+    <div class="blog-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 30px; margin-top: 30px;">
+      <% if (posts.length === 0) { %>
+        <div style="grid-column: 1 / -1; text-align: center; padding: 48px 0; color: var(--dark-light);">
+          Chưa có bài viết nào được chia sẻ.
+        </div>
+      <% } else { %>
+        <% posts.forEach((post) => { %>
+          <article class="blog-article-card">
+            <div class="blog-article-img-wrap">
+              <img src="<%= post.image %>" class="blog-article-img" alt="<%= post.title %>">
+            </div>
+            <div class="blog-article-body">
+              <span class="blog-article-meta">Đăng ngày: <%= post.date %> | Bởi: <%= post.author %></span>
+              <h4 class="blog-article-title"><%= post.title %></h4>
+              <p class="blog-article-excerpt"><%= post.excerpt %></p>
+              <a href="/blog/<%= encodeURIComponent(post.id) %>" class="blog-article-btn">
+                Đọc bài viết &rarr;
+              </a>
+            </div>
+          </article>
+        <% }) %>
+      <% } %>
+    </div>
+  </div>
+</main>
+
+<%- include('partials/footer') %>
+<%- include('partials/auth-modals') %>
+</body>
+</html>
