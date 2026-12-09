@@ -1,0 +1,73 @@
+  <!-- AI FASHION CHATBOT WIDGET -->
+  <div class="chat-widget" id="fashion-chat-widget" data-chat-widget hidden>
+    <button
+      class="chat-launcher"
+      type="button"
+      data-chat-launcher
+      aria-label="Mở trợ lý thời trang"
+      aria-controls="fashion-chat-panel"
+      aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-6a7.5 7.5 0 1 1 17-3.5Z"/>
+        <path d="M8 11h8M8 14h5"/>
+      </svg>
+      <span>Tư vấn thời trang</span>
+    </button>
+
+    <section
+      class="chat-panel"
+      id="fashion-chat-panel"
+      data-chat-panel
+      role="dialog"
+      aria-labelledby="fashion-chat-title"
+      aria-modal="false"
+      hidden>
+      <header class="chat-header">
+        <div class="chat-header-copy">
+          <h2 id="fashion-chat-title">Trợ lý thời trang</h2>
+          <p class="chat-status"><span aria-hidden="true"></span> Trực tuyến &middot; Sẵn sàng</p>
+        </div>
+        <button class="chat-close" type="button" data-chat-close aria-label="Đóng chatbot">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </header>
+
+      <div
+        class="chat-message-list"
+        data-chat-messages
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions text"></div>
+      <p class="chat-loading" data-chat-loading role="status" hidden>
+        <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+        Đang tìm lựa chọn phù hợp...
+      </p>
+
+      <div class="chat-suggestions" data-chat-suggestions>
+        <p>Bạn có thể hỏi:</p>
+        <button type="button" data-chat-suggestion="Tôi muốn tìm đầm linen.">Tôi muốn tìm đầm linen.</button>
+        <button type="button" data-chat-suggestion="Tư vấn phối đồ đi chơi.">Tư vấn phối đồ đi chơi.</button>
+        <button type="button" data-chat-suggestion="Tìm sản phẩm dưới 500.000đ.">Tìm sản phẩm dưới 500.000đ.</button>
+        <button type="button" data-chat-suggestion="So sánh đầm suông và đầm maxi.">So sánh đầm suông và đầm maxi.</button>
+      </div>
+
+      <form class="chat-composer" data-chat-form>
+        <label class="sr-only" for="fashion-chat-input">Tin nhắn cho trợ lý thời trang</label>
+        <textarea
+          id="fashion-chat-input"
+          data-chat-input
+          rows="1"
+          maxlength="2000"
+          placeholder="Nhập câu hỏi của bạn..."
+          aria-describedby="fashion-chat-privacy"></textarea>
+        <button class="chat-send" type="submit" data-chat-send aria-label="Gửi tin nhắn">
+          <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/>
+          </svg>
+        </button>
+      </form>
+      <p class="chat-privacy-note" id="fashion-chat-privacy">
+        Không nhập mật khẩu, thông tin tài khoản, đơn hàng hoặc dữ liệu cá nhân.
+      </p>
+    </section>
+  </div>

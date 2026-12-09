@@ -6,9 +6,12 @@
   "scripts": {
     "start": "node server/server.js",
     "dev": "nodemon --watch server --watch views -e js,ejs server/server.js",
-    "seed": "node seed/index.js"
+    "seed": "node seed/index.js",
+    "test": "node --test server/*.test.js public/js/*.test.mjs"
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
+    "cors": "^2.8.6",
     "dotenv": "^18.0.2",
     "ejs": "^7.0.2",
     "express": "^5.2.1",

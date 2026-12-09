@@ -18,6 +18,7 @@ Thumbs.db
 .vercel
 .env
 .env.*
+!.env.example
 
 .agents
 graphify-out
