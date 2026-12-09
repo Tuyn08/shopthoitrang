@@ -64,6 +64,32 @@ router.get('/cart', (req, res) => {
   });
 });
 
+// VietQR Payment & Mock Bank Simulator
+router.get('/payment/:code', async (req, res, next) => {
+  try {
+    const order = await orderModel.getOrderByCode(req.params.code);
+    if (!order) {
+      return res.redirect('/track-order');
+    }
+
+    const bankId = process.env.VIETQR_BANK_ID || 'MB';
+    const accountNo = process.env.VIETQR_ACCOUNT_NO || '0369888999';
+    const accountName = process.env.VIETQR_ACCOUNT_NAME || 'DEP VA THOM BOUTIQUE';
+    const qrUrl = `https://img.vietqr.io/image/${encodeURIComponent(bankId)}-${encodeURIComponent(accountNo)}-compact2.png?amount=${order.total}&addInfo=${encodeURIComponent(order.code)}&accountName=${encodeURIComponent(accountName)}`;
+
+    res.render('payment', {
+      pageTitle: `Thanh Toán Đơn Hàng #${order.code}`,
+      activeNav: 'cart',
+      order,
+      bankInfo: { bankId, accountNo, accountName },
+      qrUrl,
+      webhookApiKey: process.env.WEBHOOK_API_KEY || 'dvt-webhook-secret-2026',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Guest Order Tracking & History
 router.get('/track-order', async (req, res, next) => {
   try {

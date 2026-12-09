@@ -32,6 +32,8 @@ function mapOrder(row) {
     total: row.total || 0,
     status: row.status || 'Đang xử lý',
     paymentMethod: row.payment_method || 'COD',
+    paymentStatus: row.payment_status || (row.payment_method === 'BANK' ? 'PENDING' : 'COD'),
+    paymentExpiresAt: row.payment_expires_at || null,
     products,
     appliedVoucherCode: row.applied_voucher_code || null,
     createdAt: row.created_at,
@@ -162,17 +164,24 @@ async function createOrder({
     const normalizedEmail = String(email || '').trim().toLowerCase();
     const accountEmail = user ? user.email.toLowerCase() : null;
 
+    const isBank = paymentMethod === 'BANK';
+    const initialStatus = isBank ? 'Chờ thanh toán' : 'Đang xử lý';
+    const initialPaymentStatus = isBank ? 'PENDING' : 'COD';
+    const paymentExpiresAt = isBank ? new Date(Date.now() + 15 * 60 * 1000) : null;
+
     const { rows } = await client.query(
       `INSERT INTO orders (
          id, code, customer, phone, email, account_email, address, city, date_str,
-         subtotal, shipping_cost, discount, total, status, payment_method, items, applied_voucher_code
+         subtotal, shipping_cost, discount, total, status, payment_method, payment_status, payment_expires_at,
+         items, applied_voucher_code
        )
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 'Đang xử lý', $14, $15::jsonb, $16)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18::jsonb, $19)
        RETURNING *`,
       [
         id, orderCode, fullName, String(phone || '').trim(), normalizedEmail, accountEmail,
         fullAddress, String(city || '').trim(), dateStr,
-        subtotal, shippingCost, discount, total, paymentMethod === 'BANK' ? 'BANK' : 'COD',
+        subtotal, shippingCost, discount, total, initialStatus, isBank ? 'BANK' : 'COD',
+        initialPaymentStatus, paymentExpiresAt,
         JSON.stringify(verifiedItems), appliedVoucherCode,
       ]
     );
@@ -379,6 +388,145 @@ async function deleteOrder(code) {
   });
 }
 
+async function getOrderByCode(code) {
+  const cleanCode = String(code || '').trim().toUpperCase();
+  if (!cleanCode) return null;
+  const { rows } = await query('SELECT * FROM orders WHERE UPPER(code) = $1', [cleanCode]);
+  return rows[0] ? mapOrder(rows[0]) : null;
+}
+
+async function expireOrderIfNeeded(client, row) {
+  if (
+    row.payment_status === 'PENDING' &&
+    row.payment_expires_at &&
+    new Date(row.payment_expires_at).getTime() <= Date.now()
+  ) {
+    const order = mapOrder(row);
+    await restoreStockForOrder(client, order);
+    const { rows: updated } = await client.query(
+      `UPDATE orders
+       SET payment_status = 'CANCELLED', status = 'Đã hủy (Hết hạn thanh toán)'
+       WHERE id = $1
+       RETURNING *`,
+      [row.id]
+    );
+    return mapOrder(updated[0]);
+  }
+  return mapOrder(row);
+}
+
+async function getOrderPaymentStatus(code) {
+  const cleanCode = String(code || '').trim().toUpperCase();
+  if (!cleanCode) return null;
+
+  return withTransaction(async (client) => {
+    const { rows } = await client.query('SELECT * FROM orders WHERE UPPER(code) = $1 FOR UPDATE', [cleanCode]);
+    if (!rows[0]) return null;
+
+    const order = await expireOrderIfNeeded(client, rows[0]);
+    return {
+      code: order.code,
+      status: order.status,
+      paymentStatus: order.paymentStatus,
+      total: order.total,
+      paymentExpiresAt: order.paymentExpiresAt,
+      phone: order.phone,
+    };
+  });
+}
+
+async function processBankTransferWebhook({ orderCode, amount, transferContent }) {
+  const cleanCode = String(orderCode || '').trim().toUpperCase();
+  const numericAmount = Math.round(Number(amount) || 0);
+  const content = String(transferContent || '').trim().toUpperCase();
+
+  if (!cleanCode) {
+    const err = new Error('Thiếu mã đơn hàng (orderCode).');
+    err.status = 400;
+    throw err;
+  }
+
+  return withTransaction(async (client) => {
+    const { rows } = await client.query('SELECT * FROM orders WHERE UPPER(code) = $1 FOR UPDATE', [cleanCode]);
+    if (!rows[0]) {
+      const err = new Error(`Không tìm thấy đơn hàng ${cleanCode}.`);
+      err.status = 404;
+      throw err;
+    }
+
+    const currentOrder = await expireOrderIfNeeded(client, rows[0]);
+
+    // Idempotency: if already PAID, ignore duplicate webhook
+    if (currentOrder.paymentStatus === 'PAID') {
+      return {
+        idempotent: true,
+        message: 'Đơn hàng đã được thanh toán trước đó (bỏ qua xử lý trùng).',
+        order: currentOrder,
+      };
+    }
+
+    if (currentOrder.paymentStatus === 'CANCELLED' || currentOrder.status.includes('hủy')) {
+      const err = new Error('Đơn hàng đã bị hủy hoặc hết hạn thanh toán (tồn kho đã được nhả lại).');
+      err.status = 400;
+      throw err;
+    }
+
+    if (!content.includes(cleanCode)) {
+      const err = new Error(`Nội dung chuyển khoản ("${transferContent || ''}") không khớp mã đơn hàng ${cleanCode}.`);
+      err.status = 400;
+      throw err;
+    }
+
+    if (numericAmount < currentOrder.total) {
+      const err = new Error(
+        `Số tiền chuyển khoản (${numericAmount.toLocaleString('vi-VN')} đ) nhỏ hơn tổng đơn hàng (${currentOrder.total.toLocaleString('vi-VN')} đ).`
+      );
+      err.status = 400;
+      throw err;
+    }
+
+    const { rows: updated } = await client.query(
+      `UPDATE orders
+       SET payment_status = 'PAID', status = 'Đã thanh toán'
+       WHERE id = $1
+       RETURNING *`,
+      [currentOrder.id]
+    );
+
+    return {
+      idempotent: false,
+      message: 'Xác nhận thanh toán thành công!',
+      order: mapOrder(updated[0]),
+    };
+  });
+}
+
+async function releaseExpiredPendingOrders() {
+  return withTransaction(async (client) => {
+    const { rows } = await client.query(
+      `SELECT * FROM orders
+       WHERE payment_status = 'PENDING'
+         AND payment_expires_at IS NOT NULL
+         AND payment_expires_at <= NOW()
+       FOR UPDATE SKIP LOCKED`
+    );
+
+    let releasedCount = 0;
+    for (const row of rows) {
+      const order = mapOrder(row);
+      await restoreStockForOrder(client, order);
+      await client.query(
+        `UPDATE orders
+         SET payment_status = 'CANCELLED', status = 'Đã hủy (Hết hạn thanh toán)'
+         WHERE id = $1`,
+        [row.id]
+      );
+      releasedCount += 1;
+    }
+    return releasedCount;
+  });
+}
+
 module.exports = {
   mapOrder,
   createOrder,
@@ -389,4 +537,8 @@ module.exports = {
   cancelOrder,
   updateOrderStatus,
   deleteOrder,
+  getOrderByCode,
+  getOrderPaymentStatus,
+  processBankTransferWebhook,
+  releaseExpiredPendingOrders,
 };

@@ -1,0 +1,226 @@
+<%- include('partials/head') %>
+<%- include('partials/header') %>
+
+<main class="container" style="padding: 40px 15px 70px;">
+  <div style="max-width: 920px; margin: 0 auto;">
+    <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <h1 style="font-family: var(--font-title); font-size: 1.9rem; margin: 0 0 6px; color: var(--dark);">
+          Thanh Toán Chuyển Khoản VietQR
+        </h1>
+        <p style="margin: 0; color: var(--dark-light); font-size: 0.95rem;">
+          Mã đơn hàng: <strong style="color: var(--dark);">#<%= order.code %></strong> &bull;
+          Tổng tiền: <strong style="color: var(--primary-hover);"><%= formatVnd(order.total) %></strong>
+        </p>
+      </div>
+      <div id="payment-status-badge" style="padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 0.9rem; background: #fff3cd; color: #856404;">
+        <%= order.paymentStatus === 'PAID' ? 'Đã thanh toán' : (order.paymentStatus === 'CANCELLED' ? 'Đã hủy / Hết hạn' : 'Đang chờ thanh toán') %>
+      </div>
+    </div>
+
+    <!-- Success View (hidden until PAID) -->
+    <div id="payment-success-panel" style="display: <%= order.paymentStatus === 'PAID' ? 'block' : 'none' %>; background: #ffffff; border: 1px solid #d1e7dd; border-radius: var(--radius-lg); padding: 40px 24px; text-align: center; box-shadow: var(--shadow-sm); margin-bottom: 24px;">
+      <div style="width: 72px; height: 72px; margin: 0 auto 16px; border-radius: 50%; background: #d1e7dd; color: #0f5132; display: flex; align-items: center; justify-content: center; font-size: 2.2rem; font-weight: bold;">
+        &#10003;
+      </div>
+      <h2 style="font-family: var(--font-title); color: #0f5132; margin-bottom: 8px;">Thanh toán thành công!</h2>
+      <p style="color: var(--dark-light); margin-bottom: 20px;">
+        Hệ thống đã nhận được khoản thanh toán cho đơn hàng <strong>#<%= order.code %></strong>. Đang chuyển hướng đến trang chi tiết đơn hàng...
+      </p>
+      <a href="/track-order?code=<%= encodeURIComponent(order.code) %>&contact=<%= encodeURIComponent(order.phone) %>" class="btn btn-primary">
+        Xem Chi Tiết Đơn Hàng Ngay
+      </a>
+    </div>
+
+    <!-- Expired / Cancelled View -->
+    <div id="payment-expired-panel" style="display: <%= order.paymentStatus === 'CANCELLED' ? 'block' : 'none' %>; background: #ffffff; border: 1px solid #f5c2c7; border-radius: var(--radius-lg); padding: 36px 24px; text-align: center; box-shadow: var(--shadow-sm); margin-bottom: 24px;">
+      <h2 style="font-family: var(--font-title); color: #842029; margin-bottom: 8px;">Đơn hàng đã hết hạn thanh toán</h2>
+      <p style="color: var(--dark-light); margin-bottom: 20px;">
+        Thời gian giữ chỗ tồn kho (15 phút) đã kết thúc. Đơn hàng <strong>#<%= order.code %></strong> đã chuyển sang trạng thái hủy và nhả lại số lượng size vào kho.
+      </p>
+      <a href="/" class="btn btn-primary">Quay Lại Cửa Hàng</a>
+    </div>
+
+    <!-- Pending QR + Mock Bank Simulator -->
+    <div id="payment-pending-panel" style="display: <%= order.paymentStatus === 'PENDING' ? 'grid' : 'none' %>; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; align-items: start;">
+      <!-- Left: VietQR -->
+      <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; text-align: center; box-shadow: var(--shadow-sm);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);">
+          <span style="font-size: 0.9rem; color: var(--dark-light);">Giữ chỗ tồn kho trong:</span>
+          <span id="countdown-timer" style="font-family: monospace; font-size: 1.15rem; font-weight: 700; color: #dc3545;">15:00</span>
+        </div>
+
+        <img
+          src="<%= qrUrl %>"
+          alt="Mã VietQR thanh toán đơn hàng <%= order.code %>"
+          style="width: 100%; max-width: 280px; border-radius: var(--radius-md); border: 1px solid var(--border); margin: 0 auto 16px; display: block;"
+        />
+
+        <div style="text-align: left; background: var(--light); padding: 14px; border-radius: var(--radius-md); font-size: 0.9rem; line-height: 1.7;">
+          <div><strong>Ngân hàng:</strong> <%= bankInfo.bankId %></div>
+          <div><strong>Số tài khoản:</strong> <%= bankInfo.accountNo %></div>
+          <div><strong>Chủ tài khoản:</strong> <%= bankInfo.accountName %></div>
+          <div><strong>Số tiền:</strong> <strong style="color: var(--primary-hover);"><%= formatVnd(order.total) %></strong></div>
+          <div><strong>Nội dung CK:</strong> <code style="background: #fff; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border);"><%= order.code %></code></div>
+        </div>
+
+        <p style="margin: 14px 0 0; font-size: 0.82rem; color: var(--dark-light);">
+          Trang đang tự động kiểm tra trạng thái thanh toán mỗi 3 giây...
+        </p>
+      </div>
+
+      <!-- Right: Mock Bank Simulator -->
+      <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-sm);">
+        <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
+          <span style="background: #0d6efd; color: #fff; font-size: 0.75rem; font-weight: 700; padding: 4px 8px; border-radius: 4px;">DEMO</span>
+          <h3 style="font-family: var(--font-title); font-size: 1.25rem; margin: 0; color: var(--dark);">
+            Mock Bank Simulator
+          </h3>
+        </div>
+        <p style="font-size: 0.9rem; color: var(--dark-light); margin-bottom: 18px;">
+          Giả lập App Ngân hàng gửi Webhook (<code>POST /api/webhooks/bank-transfer</code>) kèm chữ ký <code>x-api-key</code> về Backend để kiểm thử luồng thanh toán thời gian thực.
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <button type="button" id="btn-sim-success" class="btn btn-primary" style="width: 100%; padding: 12px;">
+            Giả lập chuyển khoản thành công (<%= formatVnd(order.total) %>)
+          </button>
+          <button type="button" id="btn-sim-underpay" class="btn btn-outline" style="width: 100%; padding: 10px;">
+            Test chuyển thiếu tiền (<%= formatVnd(Math.max(1000, order.total - 50000)) %>)
+          </button>
+          <button type="button" id="btn-sim-wrong-content" class="btn btn-outline" style="width: 100%; padding: 10px;">
+            Test chuyển sai nội dung (SAI_NOI_DUNG)
+          </button>
+        </div>
+
+        <div id="sim-webhook-log" style="margin-top: 16px; display: none; padding: 12px; border-radius: var(--radius-md); font-size: 0.85rem; background: #f8f9fa; border: 1px solid var(--border); word-break: break-word;"></div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+  (function () {
+    const orderCode = <%- JSON.stringify(order.code) %>;
+    const orderPhone = <%- JSON.stringify(order.phone || '') %>;
+    const orderTotal = <%= Number(order.total) || 0 %>;
+    const expiresAtMs = <%- order.paymentExpiresAt ? JSON.stringify(new Date(order.paymentExpiresAt).getTime()) : 'null' %>;
+    const webhookApiKey = <%- JSON.stringify(webhookApiKey) %>;
+    let currentPaymentStatus = <%- JSON.stringify(order.paymentStatus) %>;
+
+    const pendingPanel = document.getElementById('payment-pending-panel');
+    const successPanel = document.getElementById('payment-success-panel');
+    const expiredPanel = document.getElementById('payment-expired-panel');
+    const statusBadge = document.getElementById('payment-status-badge');
+    const timerEl = document.getElementById('countdown-timer');
+    const logEl = document.getElementById('sim-webhook-log');
+
+    function showPaidState() {
+      currentPaymentStatus = 'PAID';
+      if (pendingPanel) pendingPanel.style.display = 'none';
+      if (expiredPanel) expiredPanel.style.display = 'none';
+      if (successPanel) successPanel.style.display = 'block';
+      if (statusBadge) {
+        statusBadge.textContent = 'Đã thanh toán';
+        statusBadge.style.background = '#d1e7dd';
+        statusBadge.style.color = '#0f5132';
+      }
+      setTimeout(() => {
+        window.location.href = `/track-order?code=${encodeURIComponent(orderCode)}&contact=${encodeURIComponent(orderPhone)}`;
+      }, 2500);
+    }
+
+    function showExpiredState() {
+      currentPaymentStatus = 'CANCELLED';
+      if (pendingPanel) pendingPanel.style.display = 'none';
+      if (successPanel) successPanel.style.display = 'none';
+      if (expiredPanel) expiredPanel.style.display = 'block';
+      if (statusBadge) {
+        statusBadge.textContent = 'Đã hủy / Hết hạn';
+        statusBadge.style.background = '#f8d7da';
+        statusBadge.style.color = '#842029';
+      }
+    }
+
+    // Countdown timer
+    if (expiresAtMs && timerEl && currentPaymentStatus === 'PENDING') {
+      const tick = () => {
+        const diff = Math.max(0, Math.floor((expiresAtMs - Date.now()) / 1000));
+        const mins = String(Math.floor(diff / 60)).padStart(2, '0');
+        const secs = String(diff % 60).padStart(2, '0');
+        timerEl.textContent = `${mins}:${secs}`;
+        if (diff <= 0 && currentPaymentStatus === 'PENDING') {
+          pollStatus();
+        }
+      };
+      tick();
+      setInterval(tick, 1000);
+    }
+
+    // Polling every 3 seconds
+    async function pollStatus() {
+      if (currentPaymentStatus !== 'PENDING') return;
+      try {
+        const res = await fetch(`/api/orders/${encodeURIComponent(orderCode)}/status`);
+        const data = await res.json();
+        if (!data.success) return;
+        if (data.paymentStatus === 'PAID') {
+          showPaidState();
+        } else if (data.paymentStatus === 'CANCELLED') {
+          showExpiredState();
+        }
+      } catch (err) {
+        console.error('Polling error:', err);
+      }
+    }
+
+    if (currentPaymentStatus === 'PENDING') {
+      setInterval(pollStatus, 3000);
+    }
+
+    // Mock Bank Simulator actions
+    async function sendMockWebhook({ amount, transferContent }) {
+      logEl.style.display = 'block';
+      logEl.style.color = '#495057';
+      logEl.textContent = 'Đang gửi Webhook đến /api/webhooks/bank-transfer...';
+
+      try {
+        const res = await fetch('/api/webhooks/bank-transfer', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-api-key': webhookApiKey,
+          },
+          body: JSON.stringify({
+            orderCode,
+            amount,
+            transferContent,
+          }),
+        });
+        const data = await res.json();
+        logEl.style.color = data.success ? '#0f5132' : '#842029';
+        logEl.innerHTML = `<strong>HTTP ${res.status}:</strong> ${data.message || ''}`;
+        if (data.success) {
+          showPaidState();
+        }
+      } catch (err) {
+        logEl.style.color = '#842029';
+        logEl.textContent = `Lỗi kết nối: ${err.message}`;
+      }
+    }
+
+    document.getElementById('btn-sim-success')?.addEventListener('click', () => {
+      sendMockWebhook({ amount: orderTotal, transferContent: orderCode });
+    });
+
+    document.getElementById('btn-sim-underpay')?.addEventListener('click', () => {
+      sendMockWebhook({ amount: Math.max(1000, orderTotal - 50000), transferContent: orderCode });
+    });
+
+    document.getElementById('btn-sim-wrong-content')?.addEventListener('click', () => {
+      sendMockWebhook({ amount: orderTotal, transferContent: 'SAI_NOI_DUNG' });
+    });
+  })();
+</script>
+
+<%- include('partials/footer') %>

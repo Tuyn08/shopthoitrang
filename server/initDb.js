@@ -78,6 +78,8 @@ const SCHEMA_SQL = `
     total INT DEFAULT 0,
     status VARCHAR(100) DEFAULT 'Đang xử lý',
     payment_method VARCHAR(100),
+    payment_status VARCHAR(50) DEFAULT 'PENDING',
+    payment_expires_at TIMESTAMP,
     items JSONB DEFAULT '[]'::jsonb,
     applied_voucher_code VARCHAR(100),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -99,6 +101,8 @@ const SCHEMA_SQL = `
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS subtotal INT DEFAULT 0;
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS shipping_cost INT DEFAULT 0;
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount INT DEFAULT 0;
+  ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status VARCHAR(50) DEFAULT 'PENDING';
+  ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_expires_at TIMESTAMP;
   CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_code ON orders (code);
 `;
 

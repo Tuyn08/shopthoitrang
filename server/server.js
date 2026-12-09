@@ -4,6 +4,7 @@ const session = require('express-session');
 const path = require('path');
 
 const { initDb } = require('./initDb');
+const orderModel = require('./models/orderModel');
 const { attachUser } = require('./middleware/auth');
 const pagesRouter = require('./routes/pages');
 const authRouter = require('./routes/auth');
@@ -71,6 +72,13 @@ app.use((err, req, res, next) => {
 if (require.main === module) {
   initDb()
     .then(() => {
+      // Periodically release inventory for expired PENDING bank-transfer orders
+      setInterval(() => {
+        orderModel.releaseExpiredPendingOrders().catch((err) => {
+          console.error('Failed to release expired pending orders:', err.message);
+        });
+      }, 60 * 1000);
+
       app.listen(PORT, '0.0.0.0', () => {
         console.log(`Đẹp và Thơm Boutique listening on http://localhost:${PORT}`);
       });

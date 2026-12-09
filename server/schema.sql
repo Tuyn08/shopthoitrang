@@ -76,6 +76,8 @@ CREATE TABLE IF NOT EXISTS orders (
     total INT DEFAULT 0,
     status VARCHAR(100) DEFAULT 'Đang xử lý',
     payment_method VARCHAR(100),
+    payment_status VARCHAR(50) DEFAULT 'PENDING',
+    payment_expires_at TIMESTAMP,
     items JSONB DEFAULT '[]'::jsonb,
     applied_voucher_code VARCHAR(100),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
