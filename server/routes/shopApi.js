@@ -143,4 +143,51 @@ router.post('/orders/:code/cancel', async (req, res, next) => {
   }
 });
 
+// Polling endpoint: check order payment status (auto-expires & releases stock if overdue)
+router.get('/orders/:code/status', async (req, res, next) => {
+  try {
+    const statusInfo = await orderModel.getOrderPaymentStatus(req.params.code);
+    if (!statusInfo) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng.' });
+    }
+    res.json({ success: true, ...statusInfo });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Simulated Bank Transfer Webhook (protected by x-api-key)
+router.post('/webhooks/bank-transfer', async (req, res, next) => {
+  try {
+    const expectedKey = process.env.WEBHOOK_API_KEY || 'dvt-webhook-secret-2026';
+    const providedKey = req.get('x-api-key');
+
+    if (!providedKey || providedKey !== expectedKey) {
+      return res.status(401).json({
+        success: false,
+        message: 'Chữ ký bí mật (x-api-key) không hợp lệ.',
+      });
+    }
+
+    const { orderCode, amount, transferContent } = req.body || {};
+    const result = await orderModel.processBankTransferWebhook({
+      orderCode,
+      amount,
+      transferContent,
+    });
+
+    res.json({
+      success: true,
+      idempotent: result.idempotent,
+      message: result.message,
+      order: result.order,
+    });
+  } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ success: false, message: err.message });
+    }
+    next(err);
+  }
+});
+
 module.exports = router;

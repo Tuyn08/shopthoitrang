@@ -281,6 +281,11 @@
 
         window.DVT.saveCart([]);
 
+        if (order.paymentMethod === 'BANK') {
+          window.location.href = `/payment/${encodeURIComponent(order.code)}`;
+          return;
+        }
+
         document.getElementById('success-order-code').innerText = `#${order.code}`;
         const trackLink = document.getElementById('btn-success-track-order');
         if (trackLink) {
