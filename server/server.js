@@ -3,6 +3,11 @@ const express = require('express');
 const session = require('express-session');
 const path = require('path');
 
+const productModel = require('./models/productModel');
+const { mountChatApi } = require('./chat-route');
+const { createChatService } = require('./chat-service');
+const { createChatProductAdapter } = require('./chat-product-adapter');
+
 const { initDb } = require('./initDb');
 const orderModel = require('./models/orderModel');
 const { attachUser } = require('./middleware/auth');
@@ -14,10 +19,20 @@ const adminApiRouter = require('./routes/adminApi');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+// Trust first proxy (Render reverse proxy) for accurate client IP rate limiting and protocol detection
+app.set('trust proxy', 1);
+
 // View Engine & Static Assets
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
 app.use(express.static(path.join(__dirname, '..', 'public')));
+
+// Mount Chat API before global body parsers, session, auth, and other API routers
+const chatProductAdapter = createChatProductAdapter({ productModel });
+const chatService = createChatService({
+  productSearchService: chatProductAdapter,
+});
+mountChatApi(app, { chatService });
 
 // Body Parsers & Session
 app.use(express.json({ limit: '15mb' }));
