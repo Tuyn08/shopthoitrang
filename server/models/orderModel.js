@@ -32,7 +32,7 @@ function mapOrder(row) {
     total: row.total || 0,
     status: row.status || 'Đang xử lý',
     paymentMethod: row.payment_method || 'COD',
-    paymentStatus: row.payment_status || (row.payment_method === 'BANK' ? 'PENDING' : 'COD'),
+    paymentStatus: row.payment_status || (row.payment_method === 'SEPAY' ? 'PENDING' : 'COD'),
     paymentExpiresAt: row.payment_expires_at || null,
     products,
     appliedVoucherCode: row.applied_voucher_code || null,
@@ -133,7 +133,8 @@ async function createOrder({
       });
     }
 
-    const shippingCost = shippingType === 'express' ? 30000 : subtotal >= 500000 ? 0 : 25000;
+    // Standard shipping temporarily set to 0 VND for low-value QR testing (restore `subtotal >= 500000 ? 0 : 25000` when needed)
+    const shippingCost = shippingType === 'express' ? 30000 : 0;
 
     let discount = 0;
     let appliedVoucherCode = null;
@@ -164,10 +165,11 @@ async function createOrder({
     const normalizedEmail = String(email || '').trim().toLowerCase();
     const accountEmail = user ? user.email.toLowerCase() : null;
 
-    const isBank = paymentMethod === 'BANK';
-    const initialStatus = isBank ? 'Chờ thanh toán' : 'Đang xử lý';
-    const initialPaymentStatus = isBank ? 'PENDING' : 'COD';
-    const paymentExpiresAt = isBank ? new Date(Date.now() + 15 * 60 * 1000) : null;
+    const normalizedMethod = String(paymentMethod || '').toUpperCase() === 'SEPAY' ? 'SEPAY' : 'COD';
+    const isOnline = normalizedMethod === 'SEPAY';
+    const initialStatus = isOnline ? 'Chờ thanh toán' : 'Đang xử lý';
+    const initialPaymentStatus = isOnline ? 'PENDING' : 'COD';
+    const paymentExpiresAt = isOnline ? new Date(Date.now() + 15 * 60 * 1000) : null;
 
     const { rows } = await client.query(
       `INSERT INTO orders (
@@ -180,7 +182,7 @@ async function createOrder({
       [
         id, orderCode, fullName, String(phone || '').trim(), normalizedEmail, accountEmail,
         fullAddress, String(city || '').trim(), dateStr,
-        subtotal, shippingCost, discount, total, initialStatus, isBank ? 'BANK' : 'COD',
+        subtotal, shippingCost, discount, total, initialStatus, normalizedMethod,
         initialPaymentStatus, paymentExpiresAt,
         JSON.stringify(verifiedItems), appliedVoucherCode,
       ]
@@ -195,19 +197,39 @@ async function createOrder({
   });
 }
 
-async function listOrders({ page = 1, limit = 8 } = {}) {
+async function listOrders({ page = 1, limit = 8, search = '', status = 'ALL' } = {}) {
   const safeLimit = Math.max(1, Math.min(50, parseInt(limit, 10) || 8));
   const safePage = Math.max(1, parseInt(page, 10) || 1);
 
-  const countRes = await query('SELECT COUNT(*)::int AS total FROM orders');
+  const conditions = [];
+  const params = [];
+
+  if (search && String(search).trim()) {
+    params.push(`%${String(search).trim()}%`);
+    const idx = params.length;
+    conditions.push(`(code ILIKE $${idx} OR customer ILIKE $${idx} OR phone ILIKE $${idx} OR email ILIKE $${idx})`);
+  }
+
+  if (status && status !== 'ALL') {
+    if (status === 'Đã hủy') {
+      conditions.push(`status ILIKE 'Đã hủy%'`);
+    } else {
+      params.push(String(status).trim());
+      conditions.push(`status = $${params.length}`);
+    }
+  }
+
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+  const countRes = await query(`SELECT COUNT(*)::int AS total FROM orders ${whereClause}`, params);
   const total = countRes.rows[0]?.total || 0;
   const totalPages = Math.max(1, Math.ceil(total / safeLimit));
   const clampedPage = Math.min(safePage, totalPages);
   const offset = (clampedPage - 1) * safeLimit;
 
   const { rows } = await query(
-    'SELECT * FROM orders ORDER BY created_at DESC, id DESC LIMIT $1 OFFSET $2',
-    [safeLimit, offset]
+    `SELECT * FROM orders ${whereClause} ORDER BY created_at DESC, id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+    [...params, safeLimit, offset]
   );
 
   return {
@@ -220,7 +242,7 @@ async function listOrders({ page = 1, limit = 8 } = {}) {
 }
 
 async function listAllForStats() {
-  const { rows } = await query('SELECT code, date_str, total, status, items FROM orders ORDER BY created_at DESC');
+  const { rows } = await query('SELECT code, date_str, total, status, payment_method, payment_status, items FROM orders ORDER BY created_at DESC');
   return rows.map(mapOrder);
 }
 
@@ -340,7 +362,7 @@ async function cancelOrder({ code, user = null, contact = '' }) {
 }
 
 async function updateOrderStatus(code, newStatus) {
-  const allowed = ['Đang xử lý', 'Đang giao hàng', 'Đã hoàn thành', 'Đã hủy'];
+  const allowed = ['Chờ thanh toán', 'Đã thanh toán', 'Đang xử lý', 'Đang giao hàng', 'Đã hoàn thành', 'Đã hủy'];
   if (!allowed.includes(newStatus)) {
     const err = new Error('Trạng thái đơn hàng không hợp lệ.');
     err.status = 400;
@@ -352,12 +374,24 @@ async function updateOrderStatus(code, newStatus) {
     if (!rows[0]) return null;
 
     const order = mapOrder(rows[0]);
-    const oldStatus = order.status;
+    const oldStatus = order.status || '';
+    const wasCancelled = oldStatus.includes('Đã hủy');
 
-    await client.query('UPDATE orders SET status = $2 WHERE id = $1', [order.id, newStatus]);
+    let nextPaymentStatus = order.paymentStatus;
+    if (newStatus === 'Đã thanh toán' || (newStatus === 'Đã hoàn thành' && order.paymentStatus === 'PENDING')) {
+      nextPaymentStatus = 'PAID';
+    } else if (newStatus === 'Đã hủy' && order.paymentStatus === 'PENDING') {
+      nextPaymentStatus = 'CANCELLED';
+    }
+
+    await client.query('UPDATE orders SET status = $2, payment_status = $3 WHERE id = $1', [
+      order.id,
+      newStatus,
+      nextPaymentStatus,
+    ]);
 
     let voucherRefunded = false;
-    if (newStatus === 'Đã hủy' && oldStatus !== 'Đã hủy') {
+    if (newStatus === 'Đã hủy' && !wasCancelled) {
       await restoreStockForOrder(client, order);
       if (order.appliedVoucherCode) {
         const targetEmail = order.accountEmail || order.email;
@@ -366,7 +400,7 @@ async function updateOrderStatus(code, newStatus) {
     }
 
     return {
-      order: { ...order, status: newStatus },
+      order: { ...order, status: newStatus, paymentStatus: nextPaymentStatus },
       voucherRefunded,
     };
   });
@@ -403,6 +437,10 @@ async function expireOrderIfNeeded(client, row) {
   ) {
     const order = mapOrder(row);
     await restoreStockForOrder(client, order);
+    if (order.appliedVoucherCode) {
+      const targetEmail = order.accountEmail || order.email;
+      await userModel.setCustomerVoucherUsed(client, targetEmail, order.appliedVoucherCode, false);
+    }
     const { rows: updated } = await client.query(
       `UPDATE orders
        SET payment_status = 'CANCELLED', status = 'Đã hủy (Hết hạn thanh toán)'
@@ -427,6 +465,7 @@ async function getOrderPaymentStatus(code) {
     return {
       code: order.code,
       status: order.status,
+      paymentMethod: order.paymentMethod,
       paymentStatus: order.paymentStatus,
       total: order.total,
       paymentExpiresAt: order.paymentExpiresAt,
@@ -435,13 +474,12 @@ async function getOrderPaymentStatus(code) {
   });
 }
 
-async function processBankTransferWebhook({ orderCode, amount, transferContent }) {
+async function markOrderPaidByGateway({ orderCode, amount, gatewayName = 'SePay' }) {
   const cleanCode = String(orderCode || '').trim().toUpperCase();
   const numericAmount = Math.round(Number(amount) || 0);
-  const content = String(transferContent || '').trim().toUpperCase();
 
   if (!cleanCode) {
-    const err = new Error('Thiếu mã đơn hàng (orderCode).');
+    const err = new Error('Thiếu mã đơn hàng.');
     err.status = 400;
     throw err;
   }
@@ -456,31 +494,23 @@ async function processBankTransferWebhook({ orderCode, amount, transferContent }
 
     const currentOrder = await expireOrderIfNeeded(client, rows[0]);
 
-    // Idempotency: if already PAID, ignore duplicate webhook
     if (currentOrder.paymentStatus === 'PAID') {
       return {
         idempotent: true,
-        message: 'Đơn hàng đã được thanh toán trước đó (bỏ qua xử lý trùng).',
+        paid: true,
+        message: 'Đơn hàng đã được thanh toán trước đó.',
         order: currentOrder,
       };
     }
 
     if (currentOrder.paymentStatus === 'CANCELLED' || currentOrder.status.includes('hủy')) {
-      const err = new Error('Đơn hàng đã bị hủy hoặc hết hạn thanh toán (tồn kho đã được nhả lại).');
-      err.status = 400;
-      throw err;
-    }
-
-    if (!content.includes(cleanCode)) {
-      const err = new Error(`Nội dung chuyển khoản ("${transferContent || ''}") không khớp mã đơn hàng ${cleanCode}.`);
+      const err = new Error('Đơn hàng đã bị hủy hoặc hết hạn thanh toán.');
       err.status = 400;
       throw err;
     }
 
     if (numericAmount < currentOrder.total) {
-      const err = new Error(
-        `Số tiền chuyển khoản (${numericAmount.toLocaleString('vi-VN')} đ) nhỏ hơn tổng đơn hàng (${currentOrder.total.toLocaleString('vi-VN')} đ).`
-      );
+      const err = new Error(`Số tiền thanh toán ${gatewayName} nhỏ hơn tổng đơn hàng.`);
       err.status = 400;
       throw err;
     }
@@ -495,7 +525,8 @@ async function processBankTransferWebhook({ orderCode, amount, transferContent }
 
     return {
       idempotent: false,
-      message: 'Xác nhận thanh toán thành công!',
+      paid: true,
+      message: `Thanh toán ${gatewayName} thành công!`,
       order: mapOrder(updated[0]),
     };
   });
@@ -515,6 +546,10 @@ async function releaseExpiredPendingOrders() {
     for (const row of rows) {
       const order = mapOrder(row);
       await restoreStockForOrder(client, order);
+      if (order.appliedVoucherCode) {
+        const targetEmail = order.accountEmail || order.email;
+        await userModel.setCustomerVoucherUsed(client, targetEmail, order.appliedVoucherCode, false);
+      }
       await client.query(
         `UPDATE orders
          SET payment_status = 'CANCELLED', status = 'Đã hủy (Hết hạn thanh toán)'
@@ -539,6 +574,6 @@ module.exports = {
   deleteOrder,
   getOrderByCode,
   getOrderPaymentStatus,
-  processBankTransferWebhook,
+  markOrderPaidByGateway,
   releaseExpiredPendingOrders,
 };

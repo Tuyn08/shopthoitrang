@@ -5,8 +5,41 @@
   let revenueChart = null;
   let cachedStatsOrders = [];
   const prodState = { search: '', category: 'ALL', sale: 'ALL', page: 1 };
-  const orderState = { page: 1 };
+  const orderState = { search: '', status: 'ALL', page: 1 };
   let cachedPosts = [];
+
+  function showToast(message, type = 'success') {
+    const stack = document.getElementById('admin-toast-stack');
+    if (!stack) return;
+    const toast = document.createElement('div');
+    toast.className = `admin-toast ${type}`;
+    toast.textContent = message;
+    stack.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add('show'));
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 220);
+    }, 3200);
+  }
+
+  function updateNavBadge(id, count) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const num = Number(count) || 0;
+    el.textContent = num;
+    el.hidden = num <= 0;
+  }
+
+  function renderLoadingRows(tbody, cols) {
+    if (!tbody) return;
+    tbody.innerHTML = Array.from({ length: 4 }, () => {
+      const cells = Array.from({ length: cols }, (_, i) => {
+        const w = i === 0 ? 44 : i === 1 ? 140 : 80;
+        return `<td><span class="admin-skeleton-bar" style="width:${w}px;"></span></td>`;
+      }).join('');
+      return `<tr>${cells}</tr>`;
+    }).join('');
+  }
 
   function renderPagination(container, currentPage, totalPages, totalItems, onPageChange) {
     if (!container) return;
@@ -40,33 +73,68 @@
     });
   }
 
+  function formatCompactVnd(value) {
+    const num = Number(value) || 0;
+    if (num >= 1000000) return `${(num / 1000000).toFixed(num % 1000000 === 0 ? 0 : 1)}tr`;
+    if (num >= 1000) return `${Math.round(num / 1000)}k`;
+    return String(num);
+  }
+
+  function paymentPillHtml(method) {
+    if (method === 'SEPAY') return '<span class="admin-pill admin-pill-sepay">SePay</span>';
+    return '<span class="admin-pill admin-pill-cat">COD</span>';
+  }
+
+  function statusPillHtml(status) {
+    const s = String(status || '');
+    if (s.includes('Đã hủy')) return `<span class="admin-pill admin-pill-danger">${window.DVT.escapeHtml(s)}</span>`;
+    if (s === 'Đã hoàn thành' || s === 'Đã thanh toán') return `<span class="admin-pill admin-pill-success">${window.DVT.escapeHtml(s)}</span>`;
+    if (s === 'Đang giao hàng') return `<span class="admin-pill admin-pill-info">${window.DVT.escapeHtml(s)}</span>`;
+    return `<span class="admin-pill admin-pill-warning">${window.DVT.escapeHtml(s)}</span>`;
+  }
+
   // 1. STATS
   async function loadStats() {
+    const bestEl = document.getElementById('admin-bestseller-list');
+    renderLoadingRows(bestEl, 4);
     try {
       const res = await window.DVT.apiRequest('/api/admin/stats');
-      document.getElementById('stat-total-revenue').innerText = window.DVT.formatVnd(res.revenue);
-      document.getElementById('stat-total-orders').innerText = res.totalOrders;
-      document.getElementById('stat-total-products').innerText = res.totalProducts;
-      document.getElementById('stat-total-customers').innerText = res.totalCustomers;
+      document.getElementById('stat-total-revenue').textContent = window.DVT.formatVnd(res.revenue);
+      document.getElementById('stat-total-orders').textContent = res.totalOrders;
+      document.getElementById('stat-total-products').textContent = res.totalProducts;
+      document.getElementById('stat-total-customers').textContent = res.totalCustomers;
 
-      const bestEl = document.getElementById('admin-bestseller-list');
-      bestEl.innerHTML = (res.bestSellers || [])
-        .map(
-          (p) => `
-          <tr>
-            <td><img class="table-img" src="${window.DVT.escapeHtml((p.images && p.images[0]) || '/banner.jpg')}" alt=""></td>
-            <td><strong>${window.DVT.escapeHtml(p.name)}</strong></td>
-            <td>${window.DVT.formatVnd(p.effectivePrice)}</td>
-            <td><span class="badge badge-success">${p.sales || 0} Đã bán</span></td>
-          </tr>
-        `
-        )
-        .join('');
+      const pendingEl = document.getElementById('stat-pending-orders');
+      if (pendingEl) pendingEl.textContent = `${res.pendingOrders || 0} đơn cần xử lý`;
+
+      updateNavBadge('nav-badge-products', res.totalProducts);
+      updateNavBadge('nav-badge-orders', res.pendingOrders || res.totalOrders);
+      updateNavBadge('nav-badge-customers', res.totalCustomers);
+
+      if (!res.bestSellers || res.bestSellers.length === 0) {
+        bestEl.innerHTML = '<tr><td colspan="4" class="admin-empty-cell">Chưa có dữ liệu bán chạy.</td></tr>';
+      } else {
+        bestEl.innerHTML = res.bestSellers
+          .map(
+            (p) => `
+            <tr>
+              <td><img class="table-img" src="${window.DVT.escapeHtml((p.images && p.images[0]) || '/banner.jpg')}" alt=""></td>
+              <td>
+                <div class="admin-cell-primary">${window.DVT.escapeHtml(p.name)}</div>
+                <div class="admin-cell-sub">${window.DVT.escapeHtml(p.sku || p.category)}</div>
+              </td>
+              <td class="admin-price-now">${window.DVT.formatVnd(p.effectivePrice)}</td>
+              <td><span class="admin-pill admin-pill-success admin-num">${p.sales || 0} đã bán</span></td>
+            </tr>
+          `
+          )
+          .join('');
+      }
 
       cachedStatsOrders = res.orders || [];
       renderChart();
     } catch (err) {
-      alert(err.message);
+      showToast(err.message, 'error');
     }
   }
 
@@ -110,11 +178,11 @@
           {
             label: 'Doanh thu',
             data: dataPoints,
-            backgroundColor: 'rgba(141, 164, 126, 0.85)',
-            borderColor: 'rgb(115, 138, 101)',
-            borderWidth: 1.5,
-            borderRadius: 4,
-            barPercentage: 0.6,
+            backgroundColor: 'rgba(124, 148, 109, 0.85)',
+            hoverBackgroundColor: 'rgb(100, 123, 86)',
+            borderRadius: 6,
+            borderSkipped: false,
+            maxBarThickness: 44,
           },
         ],
       },
@@ -124,354 +192,62 @@
         plugins: {
           legend: { display: false },
           tooltip: {
+            backgroundColor: '#252b23',
+            padding: 10,
+            cornerRadius: 8,
             callbacks: {
-              label: (ctx) => `Doanh thu: ${window.DVT.formatVnd(ctx.raw)}`,
+              label: (ctx) => ` Doanh thu: ${window.DVT.formatVnd(ctx.raw)}`,
             },
           },
         },
         scales: {
+          x: {
+            grid: { display: false },
+            ticks: { color: '#5a6355', font: { size: 12 } },
+          },
           y: {
             beginAtZero: true,
-            ticks: { callback: (v) => window.DVT.formatVnd(v) },
+            border: { display: false },
+            grid: { color: 'rgba(228, 230, 224, 0.7)' },
+            ticks: {
+              color: '#5a6355',
+              callback: (v) => formatCompactVnd(v),
+            },
           },
         },
       },
     });
   }
 
-  // 2. PRODUCTS
-  async function loadProducts() {
-    const qs = new URLSearchParams({
-      search: prodState.search,
-      category: prodState.category,
-      sale: prodState.sale,
-      page: prodState.page,
-      limit: 8,
-    });
-    const res = await window.DVT.apiRequest(`/api/admin/products?${qs.toString()}`);
-    const tbody = document.getElementById('admin-products-list');
-
-    if (!res.products || res.products.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:30px; color:var(--dark-light);">Không có sản phẩm nào phù hợp.</td></tr>`;
-    } else {
-      tbody.innerHTML = res.products
-        .map((p) => {
-          const priceCol = p.isSale
-            ? `<div><strong style="color:var(--error);">${window.DVT.formatVnd(p.salePrice)}</strong><small style="text-decoration:line-through; color:var(--dark-light); display:block;">${window.DVT.formatVnd(p.price)}</small></div>`
-            : `<strong>${window.DVT.formatVnd(p.price)}</strong>`;
-          const saleTag = p.isSale ? `<span class="badge badge-error" style="font-size:0.7rem; margin-left:6px;">SALE</span>` : '';
-          const stockStr = Object.entries(p.stock || {})
-            .map(([s, q]) => `${s}: <strong>${q}</strong>`)
-            .join(' | ');
-          return `
-            <tr class="admin-prod-row" data-id="${window.DVT.escapeHtml(p.id)}" style="cursor:pointer;">
-              <td><img class="table-img" src="${window.DVT.escapeHtml((p.images && p.images[0]) || '/banner.jpg')}" alt=""></td>
-              <td><strong>${window.DVT.escapeHtml(p.name)}</strong> ${saleTag}</td>
-              <td><span class="category-pill" style="font-size:0.75rem; padding:4px 8px;">${window.DVT.escapeHtml(p.category)}</span></td>
-              <td>${priceCol}</td>
-              <td><button class="btn btn-outline btn-sm" type="button">${stockStr} (Sửa)</button></td>
-            </tr>
-          `;
-        })
-        .join('');
-
-      tbody.querySelectorAll('.admin-prod-row').forEach((row) => {
-        row.addEventListener('click', () => openProductModal(row.getAttribute('data-id')));
-      });
+  // Image slot helpers
+  function setImageSlot(hiddenId, previewId, iconId, removeId, url) {
+    const clean = url || '';
+    const hidden = document.getElementById(hiddenId);
+    const preview = document.getElementById(previewId);
+    const icon = document.getElementById(iconId);
+    const removeBtn = document.getElementById(removeId);
+    if (hidden) hidden.value = clean;
+    if (preview) {
+      preview.src = clean;
+      preview.style.display = clean ? 'block' : 'none';
     }
-
-    renderPagination(
-      document.getElementById('admin-prod-pagination-container'),
-      res.page,
-      res.totalPages,
-      res.total,
-      (p) => {
-        prodState.page = p;
-        loadProducts();
-      }
-    );
+    if (icon) icon.style.display = clean ? 'none' : 'block';
+    if (removeBtn) removeBtn.style.display = clean ? 'flex' : 'none';
   }
 
-  async function openProductModal(pid = null) {
-    const modal = document.getElementById('modal-admin-product');
-    const form = document.getElementById('admin-product-form');
-    const title = document.getElementById('admin-product-modal-title');
-    const deleteBtn = document.getElementById('btn-admin-delete-prod');
-    form.reset();
-
-    if (pid) {
-      const { product: prod } = await window.DVT.apiRequest(`/api/admin/products/${encodeURIComponent(pid)}`);
-      title.innerText = 'Chỉnh sửa sản phẩm & Tồn kho';
-      document.getElementById('admin-prod-id').value = prod.id;
-      document.getElementById('admin-prod-name').value = prod.name;
-      document.getElementById('admin-prod-price').value = prod.price;
-      document.getElementById('admin-prod-sku').value = prod.sku;
-      document.getElementById('admin-prod-category').value = prod.category;
-      document.getElementById('admin-prod-desc').value = prod.desc;
-      document.getElementById('admin-prod-is-sale').checked = prod.isSale;
-      document.getElementById('admin-prod-sale-price').value = prod.salePrice || '';
-      document.getElementById('wrap-admin-prod-sale-price').style.display = prod.isSale ? 'block' : 'none';
-      document.getElementById('admin-prod-stock-s').value = prod.stock?.S ?? 0;
-      document.getElementById('admin-prod-stock-m').value = prod.stock?.M ?? 0;
-      document.getElementById('admin-prod-stock-l').value = prod.stock?.L ?? 0;
-
-      for (let i = 1; i <= 5; i++) {
-        const url = (prod.images && prod.images[i - 1]) || '';
-        document.getElementById(`admin-prod-img-${i}`).value = url;
-        const preview = document.getElementById(`admin-prod-preview-${i}`);
-        const icon = document.getElementById(`admin-prod-upload-icon-${i}`);
-        preview.src = url;
-        preview.style.display = url ? 'block' : 'none';
-        icon.style.display = url ? 'none' : 'block';
-      }
-
-      deleteBtn.style.display = 'block';
-      deleteBtn.onclick = async () => {
-        if (!confirm('Bạn có chắc chắn muốn xóa sản phẩm này?')) return;
-        await window.DVT.apiRequest(`/api/admin/products/${encodeURIComponent(pid)}`, { method: 'DELETE' });
-        modal.classList.remove('show');
-        loadProducts();
-      };
-      document.getElementById('btn-admin-submit-prod').innerText = 'Lưu Thay Đổi';
-    } else {
-      title.innerText = 'Thêm sản phẩm mới';
-      document.getElementById('admin-prod-id').value = '';
-      document.getElementById('admin-prod-sku').value = `SP${Math.floor(1000 + Math.random() * 9000)}`;
-      document.getElementById('admin-prod-stock-s').value = 10;
-      document.getElementById('admin-prod-stock-m').value = 10;
-      document.getElementById('admin-prod-stock-l').value = 10;
-      document.getElementById('wrap-admin-prod-sale-price').style.display = 'none';
-      for (let i = 1; i <= 5; i++) {
-        document.getElementById(`admin-prod-img-${i}`).value = '';
-        document.getElementById(`admin-prod-preview-${i}`).style.display = 'none';
-        document.getElementById(`admin-prod-upload-icon-${i}`).style.display = 'block';
-      }
-      deleteBtn.style.display = 'none';
-      document.getElementById('btn-admin-submit-prod').innerText = 'Thêm sản phẩm';
-    }
-
-    modal.classList.add('show');
-  }
-
-  // 3. ORDERS
-  async function loadOrders() {
-    const res = await window.DVT.apiRequest(`/api/admin/orders?page=${orderState.page}&limit=8`);
-    const tbody = document.getElementById('admin-orders-list');
-
-    if (!res.orders || res.orders.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:30px; color:var(--dark-light);">Chưa có đơn hàng nào.</td></tr>`;
-    } else {
-      const statuses = ['Đang xử lý', 'Đang giao hàng', 'Đã hoàn thành', 'Đã hủy'];
-      tbody.innerHTML = res.orders
-        .map((o) => {
-          const prodList = (o.products || [])
-            .map((p) => `&bull; ${window.DVT.escapeHtml(p.name)} (Size ${window.DVT.escapeHtml(p.size)} &times;${p.qty})`)
-            .join('<br>');
-          const opts = statuses
-            .map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`)
-            .join('');
-          return `
-            <tr>
-              <td><strong>#${window.DVT.escapeHtml(o.code)}</strong></td>
-              <td>
-                <div style="font-weight:600;">${window.DVT.escapeHtml(o.customer)}</div>
-                <div style="font-size:0.75rem; color:var(--dark-light);">${window.DVT.escapeHtml(o.phone)}</div>
-                <div style="font-size:0.75rem; color:var(--dark-light);">${window.DVT.escapeHtml(o.email)}</div>
-                <div style="font-size:0.75rem; color:var(--dark-light);">${window.DVT.escapeHtml(o.address)}</div>
-              </td>
-              <td>${window.DVT.escapeHtml(o.date)}</td>
-              <td>
-                <div style="max-height:80px; overflow-y:auto; font-size:0.8rem; margin-bottom:6px;">${prodList}</div>
-                <strong>${window.DVT.formatVnd(o.total)}</strong>
-                <small style="display:block; color:var(--accent-hover);">PTTT: ${window.DVT.escapeHtml(o.paymentMethod)}</small>
-              </td>
-              <td><select class="form-control form-control-sm select-order-status" data-code="${window.DVT.escapeHtml(o.code)}">${opts}</select></td>
-              <td><button class="btn btn-outline btn-sm btn-delete-order" data-code="${window.DVT.escapeHtml(o.code)}" type="button">Xóa Đơn</button></td>
-            </tr>
-          `;
-        })
-        .join('');
-
-      tbody.querySelectorAll('.select-order-status').forEach((sel) => {
-        sel.addEventListener('change', async () => {
-          const code = sel.getAttribute('data-code');
-          try {
-            const r = await window.DVT.apiRequest(`/api/admin/orders/${encodeURIComponent(code)}/status`, {
-              method: 'PUT',
-              body: JSON.stringify({ status: sel.value }),
-            });
-            alert(
-              r.voucherRefunded
-                ? `Đã cập nhật đơn #${code} thành "${sel.value}" và hoàn lại voucher cho khách!`
-                : `Đã cập nhật đơn #${code} thành "${sel.value}".`
-            );
-          } catch (err) {
-            alert(err.message);
-            loadOrders();
-          }
-        });
-      });
-
-      tbody.querySelectorAll('.btn-delete-order').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const code = btn.getAttribute('data-code');
-          if (!confirm(`Xóa hẳn đơn hàng #${code}?`)) return;
-          await window.DVT.apiRequest(`/api/admin/orders/${encodeURIComponent(code)}`, { method: 'DELETE' });
-          loadOrders();
-        });
-      });
-    }
-
-    renderPagination(
-      document.getElementById('admin-orders-pagination-container'),
-      res.page,
-      res.totalPages,
-      res.total,
-      (p) => {
-        orderState.page = p;
-        loadOrders();
-      }
-    );
-  }
-
-  // 4. CUSTOMERS & VOUCHERS
-  async function loadCustomersAndVouchers() {
-    const [custRes, vouchRes] = await Promise.all([
-      window.DVT.apiRequest('/api/admin/customers'),
-      window.DVT.apiRequest('/api/admin/vouchers'),
-    ]);
-
-    const cBody = document.getElementById('admin-customers-list');
-    if (!custRes.customers.length) {
-      cBody.innerHTML = `<tr><td colspan="4" style="text-align:center; padding:20px; color:var(--dark-light);">Chưa có khách hàng nào đăng ký.</td></tr>`;
-    } else {
-      cBody.innerHTML = custRes.customers
-        .map(
-          (u) => `
-          <tr>
-            <td><strong>${window.DVT.escapeHtml(u.name)}</strong></td>
-            <td><code>${window.DVT.escapeHtml(u.email)}</code></td>
-            <td><strong>${window.DVT.escapeHtml(u.phone || 'Chưa cập nhật')}</strong></td>
-            <td>${window.DVT.escapeHtml(u.date)}</td>
-          </tr>
-        `
-        )
-        .join('');
-    }
-
-    const vBody = document.getElementById('admin-vouchers-list');
-    if (!vouchRes.vouchers.length) {
-      vBody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:20px; color:var(--dark-light);">Chưa phát hành mã voucher nào.</td></tr>`;
-    } else {
-      vBody.innerHTML = vouchRes.vouchers
-        .map((v) => {
-          const badge = v.isExpired
-            ? `<span style="background:#dc3545; color:#fff; padding:3px 8px; border-radius:4px; font-size:0.75rem; font-weight:600;">Đã hết hạn</span>`
-            : `<span style="background:#28a745; color:#fff; padding:3px 8px; border-radius:4px; font-size:0.75rem; font-weight:600;">Còn hạn</span>`;
-          return `
-            <tr>
-              <td><code><strong>${window.DVT.escapeHtml(v.code)}</strong></code></td>
-              <td><strong>${v.discount}%</strong></td>
-              <td>${window.DVT.escapeHtml(v.expiryDate || 'Không giới hạn')}</td>
-              <td>${badge}</td>
-              <td>${window.DVT.escapeHtml(v.desc)}</td>
-              <td><button class="btn btn-outline btn-sm btn-delete-voucher" data-id="${window.DVT.escapeHtml(v.id)}" data-code="${window.DVT.escapeHtml(v.code)}" type="button">Xóa</button></td>
-            </tr>
-          `;
-        })
-        .join('');
-
-      vBody.querySelectorAll('.btn-delete-voucher').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const code = btn.getAttribute('data-code');
-          if (!confirm(`Xóa mã voucher ${code}?`)) return;
-          await window.DVT.apiRequest(`/api/admin/vouchers/${encodeURIComponent(btn.getAttribute('data-id') || code)}`, {
-            method: 'DELETE',
-          });
-          loadCustomersAndVouchers();
-        });
-      });
-    }
-  }
-
-  // 5. BLOG
-  async function loadPosts() {
-    const res = await window.DVT.apiRequest('/api/admin/posts');
-    cachedPosts = res.posts || [];
-    const tbody = document.getElementById('admin-blog-list');
-
-    if (!cachedPosts.length) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding:30px; color:var(--dark-light);">Chưa có bài viết nào.</td></tr>`;
-      return;
-    }
-
-    tbody.innerHTML = cachedPosts
-      .map(
-        (p) => `
-        <tr class="admin-blog-row" data-id="${window.DVT.escapeHtml(p.id)}" style="cursor:pointer;">
-          <td><img class="table-img" src="${window.DVT.escapeHtml(p.image)}" alt="" style="width:50px; height:50px; object-fit:cover; border-radius:4px;"></td>
-          <td><strong>${window.DVT.escapeHtml(p.title)}</strong></td>
-          <td><span class="category-pill" style="font-size:0.75rem; padding:4px 8px;">${window.DVT.escapeHtml(p.category)}</span></td>
-          <td>${window.DVT.escapeHtml(p.author)}</td>
-          <td>${window.DVT.escapeHtml(p.date)}</td>
-          <td><button class="btn btn-outline btn-sm" type="button">Xem / Sửa</button></td>
-        </tr>
-      `
-      )
-      .join('');
-
-    tbody.querySelectorAll('.admin-blog-row').forEach((row) => {
-      row.addEventListener('click', () => openBlogModal(row.getAttribute('data-id')));
-    });
-  }
-
-  function openBlogModal(pid = null) {
-    const modal = document.getElementById('modal-admin-blog');
-    const form = document.getElementById('admin-blog-form');
-    const title = document.getElementById('admin-blog-modal-title');
-    const deleteBtn = document.getElementById('btn-admin-delete-blog');
-    form.reset();
-
-    const preview = document.getElementById('admin-blog-preview');
-    const icon = document.getElementById('admin-blog-icon');
-
-    if (pid) {
-      const post = cachedPosts.find((p) => p.id === pid);
-      if (!post) return;
-      title.innerText = 'Chỉnh sửa bài viết';
-      document.getElementById('admin-blog-id').value = post.id;
-      document.getElementById('admin-blog-title-input').value = post.title;
-      document.getElementById('admin-blog-category').value = post.category;
-      document.getElementById('admin-blog-author').value = post.author;
-      document.getElementById('admin-blog-img-val').value = post.image;
-      document.getElementById('admin-blog-excerpt').value = post.excerpt;
-      document.getElementById('admin-blog-content-input').value = post.content;
-      preview.src = post.image;
-      preview.style.display = post.image ? 'block' : 'none';
-      icon.style.display = post.image ? 'none' : 'block';
-      deleteBtn.style.display = 'block';
-      deleteBtn.onclick = async () => {
-        if (!confirm('Xóa bài viết này?')) return;
-        await window.DVT.apiRequest(`/api/admin/posts/${encodeURIComponent(pid)}`, { method: 'DELETE' });
-        modal.classList.remove('show');
-        loadPosts();
-      };
-      document.getElementById('btn-admin-submit-blog').innerText = 'Cập Nhật Bài Viết';
-    } else {
-      title.innerText = 'Tạo bài viết mới';
-      document.getElementById('admin-blog-id').value = '';
-      document.getElementById('admin-blog-img-val').value = '';
-      preview.style.display = 'none';
-      icon.style.display = 'block';
-      deleteBtn.style.display = 'none';
-      document.getElementById('btn-admin-submit-blog').innerText = 'Đăng Bài Viết';
-    }
-
-    modal.classList.add('show');
-  }
-
-  function setupImageUpload(fileId, hiddenId, previewId, iconId) {
+  function setupImageUpload(fileId, hiddenId, previewId, iconId, removeId) {
     const fileInput = document.getElementById(fileId);
+    const removeBtn = document.getElementById(removeId);
+
+    if (removeBtn) {
+      removeBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (fileInput) fileInput.value = '';
+        setImageSlot(hiddenId, previewId, iconId, removeId, '');
+      });
+    }
+
     if (!fileInput) return;
     fileInput.addEventListener('change', (e) => {
       const file = e.target.files[0];
@@ -495,11 +271,7 @@
           canvas.height = h;
           canvas.getContext('2d').drawImage(img, 0, 0, w, h);
           const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-          document.getElementById(hiddenId).value = dataUrl;
-          const preview = document.getElementById(previewId);
-          preview.src = dataUrl;
-          preview.style.display = 'block';
-          document.getElementById(iconId).style.display = 'none';
+          setImageSlot(hiddenId, previewId, iconId, removeId, dataUrl);
         };
         img.src = ev.target.result;
       };
@@ -507,13 +279,438 @@
     });
   }
 
+  // 2. PRODUCTS
+  async function loadProducts() {
+    const tbody = document.getElementById('admin-products-list');
+    renderLoadingRows(tbody, 6);
+    try {
+      const qs = new URLSearchParams({
+        search: prodState.search,
+        category: prodState.category,
+        sale: prodState.sale,
+        page: prodState.page,
+        limit: 8,
+      });
+      const res = await window.DVT.apiRequest(`/api/admin/products?${qs.toString()}`);
+
+      if (!res.products || res.products.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="admin-empty-cell">Không tìm thấy sản phẩm phù hợp.</td></tr>';
+      } else {
+        tbody.innerHTML = res.products
+          .map((p) => {
+            const priceCol = p.isSale
+              ? `<span class="admin-price-now is-sale">${window.DVT.formatVnd(p.salePrice)}</span><span class="admin-price-old">${window.DVT.formatVnd(p.price)}</span>`
+              : `<span class="admin-price-now">${window.DVT.formatVnd(p.price)}</span>`;
+            const saleTag = p.isSale ? '<span class="admin-pill admin-pill-sale" style="margin-left:6px;">SALE</span>' : '';
+            const stockPills = ['S', 'M', 'L']
+              .map((size) => {
+                const qty = Number(p.stock?.[size] ?? 0);
+                const cls = qty === 0 ? 'out' : qty <= 5 ? 'low' : '';
+                return `<span class="stock-pill ${cls}">${size}: <strong>${qty}</strong></span>`;
+              })
+              .join('');
+
+            return `
+              <tr class="admin-prod-row" data-id="${window.DVT.escapeHtml(p.id)}" style="cursor:pointer;">
+                <td><img class="table-img" src="${window.DVT.escapeHtml((p.images && p.images[0]) || '/banner.jpg')}" alt=""></td>
+                <td>
+                  <div class="admin-cell-primary">${window.DVT.escapeHtml(p.name)}${saleTag}</div>
+                  <div class="admin-cell-sub">SKU: ${window.DVT.escapeHtml(p.sku || '—')} &bull; Đã bán: ${p.sales || 0}</div>
+                </td>
+                <td><span class="admin-pill admin-pill-cat">${window.DVT.escapeHtml(p.category)}</span></td>
+                <td>${priceCol}</td>
+                <td><div class="stock-pill-group">${stockPills}</div></td>
+                <td><button class="admin-btn-subtle btn-edit-prod" data-id="${window.DVT.escapeHtml(p.id)}" type="button">Sửa</button></td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        tbody.querySelectorAll('.admin-prod-row').forEach((row) => {
+          row.addEventListener('click', () => openProductModal(row.getAttribute('data-id')));
+        });
+      }
+
+      renderPagination(
+        document.getElementById('admin-prod-pagination-container'),
+        res.page,
+        res.totalPages,
+        res.total,
+        (p) => {
+          prodState.page = p;
+          loadProducts();
+        }
+      );
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  async function openProductModal(pid = null) {
+    const modal = document.getElementById('modal-admin-product');
+    const form = document.getElementById('admin-product-form');
+    const title = document.getElementById('admin-product-modal-title');
+    const deleteBtn = document.getElementById('btn-admin-delete-prod');
+    form.reset();
+
+    try {
+      if (pid) {
+        const { product: prod } = await window.DVT.apiRequest(`/api/admin/products/${encodeURIComponent(pid)}`);
+        title.textContent = 'Chỉnh sửa sản phẩm & Tồn kho';
+        document.getElementById('admin-prod-id').value = prod.id;
+        document.getElementById('admin-prod-name').value = prod.name;
+        document.getElementById('admin-prod-price').value = prod.price;
+        document.getElementById('admin-prod-sku').value = prod.sku;
+        document.getElementById('admin-prod-category').value = prod.category;
+        document.getElementById('admin-prod-desc').value = prod.desc;
+        document.getElementById('admin-prod-is-sale').checked = prod.isSale;
+        document.getElementById('admin-prod-sale-price').value = prod.salePrice || '';
+        document.getElementById('wrap-admin-prod-sale-price').style.display = prod.isSale ? 'block' : 'none';
+        document.getElementById('admin-prod-stock-s').value = prod.stock?.S ?? 0;
+        document.getElementById('admin-prod-stock-m').value = prod.stock?.M ?? 0;
+        document.getElementById('admin-prod-stock-l').value = prod.stock?.L ?? 0;
+
+        for (let i = 1; i <= 5; i++) {
+          const url = (prod.images && prod.images[i - 1]) || '';
+          setImageSlot(`admin-prod-img-${i}`, `admin-prod-preview-${i}`, `admin-prod-upload-icon-${i}`, `admin-prod-remove-${i}`, url);
+        }
+
+        deleteBtn.style.display = 'block';
+        deleteBtn.onclick = async () => {
+          if (!confirm(`Bạn có chắc chắn muốn xóa sản phẩm "${prod.name}"?`)) return;
+          try {
+            await window.DVT.apiRequest(`/api/admin/products/${encodeURIComponent(pid)}`, { method: 'DELETE' });
+            modal.classList.remove('show');
+            showToast('Đã xóa sản phẩm.');
+            loadProducts();
+          } catch (err) {
+            showToast(err.message, 'error');
+          }
+        };
+        document.getElementById('btn-admin-submit-prod').textContent = 'Lưu Thay Đổi';
+      } else {
+        title.textContent = 'Thêm sản phẩm mới';
+        document.getElementById('admin-prod-id').value = '';
+        document.getElementById('admin-prod-sku').value = `SP${Math.floor(1000 + Math.random() * 9000)}`;
+        document.getElementById('admin-prod-stock-s').value = 10;
+        document.getElementById('admin-prod-stock-m').value = 10;
+        document.getElementById('admin-prod-stock-l').value = 10;
+        document.getElementById('wrap-admin-prod-sale-price').style.display = 'none';
+        for (let i = 1; i <= 5; i++) {
+          setImageSlot(`admin-prod-img-${i}`, `admin-prod-preview-${i}`, `admin-prod-upload-icon-${i}`, `admin-prod-remove-${i}`, '');
+        }
+        deleteBtn.style.display = 'none';
+        document.getElementById('btn-admin-submit-prod').textContent = 'Thêm sản phẩm';
+      }
+
+      modal.classList.add('show');
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  // 3. ORDERS
+  async function loadOrders() {
+    const tbody = document.getElementById('admin-orders-list');
+    renderLoadingRows(tbody, 5);
+    try {
+      const qs = new URLSearchParams({
+        page: orderState.page,
+        limit: 8,
+        search: orderState.search,
+        status: orderState.status,
+      });
+      const res = await window.DVT.apiRequest(`/api/admin/orders?${qs.toString()}`);
+
+      if (!res.orders || res.orders.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" class="admin-empty-cell">Không tìm thấy đơn hàng nào phù hợp.</td></tr>';
+      } else {
+        const baseStatuses = ['Chờ thanh toán', 'Đã thanh toán', 'Đang xử lý', 'Đang giao hàng', 'Đã hoàn thành', 'Đã hủy'];
+        tbody.innerHTML = res.orders
+          .map((o) => {
+            const prodList = (o.products || [])
+              .map((p) => `&bull; ${window.DVT.escapeHtml(p.name)} (${window.DVT.escapeHtml(p.size)} &times;${p.qty})`)
+              .join('<br>');
+
+            const isExpiredCancel = o.status && o.status !== 'Đã hủy' && o.status.includes('Đã hủy');
+            const options = [
+              ...(isExpiredCancel ? [`<option value="${window.DVT.escapeHtml(o.status)}" selected disabled>${window.DVT.escapeHtml(o.status)}</option>`] : []),
+              ...baseStatuses.map((s) => `<option value="${s}" ${o.status === s ? 'selected' : ''}>${s}</option>`),
+            ].join('');
+
+            return `
+              <tr>
+                <td>
+                  <div class="admin-cell-primary admin-num">#${window.DVT.escapeHtml(o.code)}</div>
+                  <div class="admin-cell-sub admin-num">${window.DVT.escapeHtml(o.date)}</div>
+                  <div style="margin-top:6px;">${paymentPillHtml(o.paymentMethod)}</div>
+                </td>
+                <td>
+                  <div class="admin-cell-primary">${window.DVT.escapeHtml(o.customer)}</div>
+                  <div class="admin-cell-sub admin-num">${window.DVT.escapeHtml(o.phone)}</div>
+                  <div class="admin-cell-sub">${window.DVT.escapeHtml(o.email)}</div>
+                  <div class="admin-cell-sub">${window.DVT.escapeHtml(o.address)}</div>
+                </td>
+                <td>
+                  <div class="admin-order-items">${prodList}</div>
+                  <div class="admin-price-now">${window.DVT.formatVnd(o.total)}</div>
+                  ${o.appliedVoucherCode ? `<div class="admin-cell-sub">Voucher: <code>${window.DVT.escapeHtml(o.appliedVoucherCode)}</code></div>` : ''}
+                </td>
+                <td>
+                  <div style="margin-bottom:6px;">${statusPillHtml(o.status)}</div>
+                  <select class="form-control admin-status-select select-order-status" data-code="${window.DVT.escapeHtml(o.code)}" aria-label="Đổi trạng thái đơn ${window.DVT.escapeHtml(o.code)}">${options}</select>
+                </td>
+                <td>
+                  <div class="admin-row-actions">
+                    <button class="admin-btn-subtle danger btn-delete-order" data-code="${window.DVT.escapeHtml(o.code)}" type="button">Xóa</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        tbody.querySelectorAll('.select-order-status').forEach((sel) => {
+          sel.addEventListener('change', async () => {
+            const code = sel.getAttribute('data-code');
+            sel.disabled = true;
+            try {
+              const r = await window.DVT.apiRequest(`/api/admin/orders/${encodeURIComponent(code)}/status`, {
+                method: 'PUT',
+                body: JSON.stringify({ status: sel.value }),
+              });
+              showToast(
+                r.voucherRefunded
+                  ? `Đã cập nhật #${code} → "${sel.value}" và hoàn lại voucher cho khách.`
+                  : `Đã cập nhật đơn #${code} → "${sel.value}".`
+              );
+              loadOrders();
+            } catch (err) {
+              showToast(err.message, 'error');
+              loadOrders();
+            }
+          });
+        });
+
+        tbody.querySelectorAll('.btn-delete-order').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const code = btn.getAttribute('data-code');
+            if (!confirm(`Xóa vĩnh viễn đơn hàng #${code}?`)) return;
+            try {
+              await window.DVT.apiRequest(`/api/admin/orders/${encodeURIComponent(code)}`, { method: 'DELETE' });
+              showToast(`Đã xóa đơn hàng #${code}.`);
+              loadOrders();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          });
+        });
+      }
+
+      renderPagination(
+        document.getElementById('admin-orders-pagination-container'),
+        res.page,
+        res.totalPages,
+        res.total,
+        (p) => {
+          orderState.page = p;
+          loadOrders();
+        }
+      );
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  // 4. CUSTOMERS & VOUCHERS
+  async function loadCustomersAndVouchers() {
+    const cBody = document.getElementById('admin-customers-list');
+    const vBody = document.getElementById('admin-vouchers-list');
+    renderLoadingRows(cBody, 3);
+    renderLoadingRows(vBody, 6);
+
+    try {
+      const [custRes, vouchRes] = await Promise.all([
+        window.DVT.apiRequest('/api/admin/customers'),
+        window.DVT.apiRequest('/api/admin/vouchers'),
+      ]);
+
+      updateNavBadge('nav-badge-customers', custRes.customers.length);
+
+      if (!custRes.customers.length) {
+        cBody.innerHTML = '<tr><td colspan="3" class="admin-empty-cell">Chưa có khách hàng nào đăng ký.</td></tr>';
+      } else {
+        cBody.innerHTML = custRes.customers
+          .map(
+            (u) => `
+            <tr>
+              <td>
+                <div class="admin-cell-primary">${window.DVT.escapeHtml(u.name)}</div>
+                <div class="admin-cell-sub">${window.DVT.escapeHtml(u.address || 'Chưa cập nhật địa chỉ')}</div>
+              </td>
+              <td>
+                <div class="admin-cell-primary admin-num">${window.DVT.escapeHtml(u.phone || 'Chưa có SĐT')}</div>
+                <div class="admin-cell-sub"><code>${window.DVT.escapeHtml(u.email)}</code></div>
+              </td>
+              <td class="admin-num">${window.DVT.escapeHtml(u.date)}</td>
+            </tr>
+          `
+          )
+          .join('');
+      }
+
+      if (!vouchRes.vouchers.length) {
+        vBody.innerHTML = '<tr><td colspan="6" class="admin-empty-cell">Chưa phát hành mã voucher nào.</td></tr>';
+      } else {
+        vBody.innerHTML = vouchRes.vouchers
+          .map((v) => {
+            const badge = v.isExpired
+              ? '<span class="admin-pill admin-pill-danger">Hết hạn</span>'
+              : '<span class="admin-pill admin-pill-success">Còn hạn</span>';
+            const minLabel = v.minOrder > 0 ? `<div class="admin-cell-sub">Đơn từ ${window.DVT.formatVnd(v.minOrder)}</div>` : '';
+            return `
+              <tr>
+                <td><code><strong>${window.DVT.escapeHtml(v.code)}</strong></code></td>
+                <td>
+                  <strong class="admin-num">-${v.discount}%</strong>
+                  ${minLabel}
+                </td>
+                <td class="admin-num">${window.DVT.escapeHtml(v.expiryDate || 'Không giới hạn')}</td>
+                <td>${badge}</td>
+                <td>${window.DVT.escapeHtml(v.desc)}</td>
+                <td><button class="admin-btn-subtle danger btn-delete-voucher" data-id="${window.DVT.escapeHtml(v.id)}" data-code="${window.DVT.escapeHtml(v.code)}" type="button">Xóa</button></td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        vBody.querySelectorAll('.btn-delete-voucher').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const code = btn.getAttribute('data-code');
+            if (!confirm(`Xóa mã voucher ${code} khỏi hệ thống và ví khách hàng?`)) return;
+            try {
+              await window.DVT.apiRequest(`/api/admin/vouchers/${encodeURIComponent(btn.getAttribute('data-id') || code)}`, {
+                method: 'DELETE',
+              });
+              showToast(`Đã xóa voucher ${code}.`);
+              loadCustomersAndVouchers();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          });
+        });
+      }
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  // 5. BLOG
+  async function loadPosts() {
+    const tbody = document.getElementById('admin-blog-list');
+    renderLoadingRows(tbody, 6);
+    try {
+      const res = await window.DVT.apiRequest('/api/admin/posts');
+      cachedPosts = res.posts || [];
+
+      if (!cachedPosts.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="admin-empty-cell">Chưa có bài viết nào.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = cachedPosts
+        .map(
+          (p) => `
+          <tr class="admin-blog-row" data-id="${window.DVT.escapeHtml(p.id)}" style="cursor:pointer;">
+            <td><img class="table-img table-img-square" src="${window.DVT.escapeHtml(p.image)}" alt=""></td>
+            <td>
+              <div class="admin-cell-primary">${window.DVT.escapeHtml(p.title)}</div>
+              <div class="admin-cell-sub">${window.DVT.escapeHtml((p.excerpt || '').slice(0, 90))}</div>
+            </td>
+            <td><span class="admin-pill admin-pill-cat">${window.DVT.escapeHtml(p.category)}</span></td>
+            <td>${window.DVT.escapeHtml(p.author)}</td>
+            <td class="admin-num">${window.DVT.escapeHtml(p.date)}</td>
+            <td><button class="admin-btn-subtle" type="button">Sửa</button></td>
+          </tr>
+        `
+        )
+        .join('');
+
+      tbody.querySelectorAll('.admin-blog-row').forEach((row) => {
+        row.addEventListener('click', () => openBlogModal(row.getAttribute('data-id')));
+      });
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }
+
+  function openBlogModal(pid = null) {
+    const modal = document.getElementById('modal-admin-blog');
+    const form = document.getElementById('admin-blog-form');
+    const title = document.getElementById('admin-blog-modal-title');
+    const deleteBtn = document.getElementById('btn-admin-delete-blog');
+    form.reset();
+
+    if (pid) {
+      const post = cachedPosts.find((p) => p.id === pid);
+      if (!post) return;
+      title.textContent = 'Chỉnh sửa bài viết';
+      document.getElementById('admin-blog-id').value = post.id;
+      document.getElementById('admin-blog-title-input').value = post.title;
+      document.getElementById('admin-blog-category').value = post.category;
+      document.getElementById('admin-blog-author').value = post.author;
+      document.getElementById('admin-blog-excerpt').value = post.excerpt;
+      document.getElementById('admin-blog-content-input').value = post.content;
+      setImageSlot('admin-blog-img-val', 'admin-blog-preview', 'admin-blog-icon', 'admin-blog-remove', post.image);
+
+      deleteBtn.style.display = 'block';
+      deleteBtn.onclick = async () => {
+        if (!confirm(`Xóa bài viết "${post.title}"?`)) return;
+        try {
+          await window.DVT.apiRequest(`/api/admin/posts/${encodeURIComponent(pid)}`, { method: 'DELETE' });
+          modal.classList.remove('show');
+          showToast('Đã xóa bài viết.');
+          loadPosts();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+      document.getElementById('btn-admin-submit-blog').textContent = 'Cập Nhật Bài Viết';
+    } else {
+      title.textContent = 'Tạo bài viết mới';
+      document.getElementById('admin-blog-id').value = '';
+      setImageSlot('admin-blog-img-val', 'admin-blog-preview', 'admin-blog-icon', 'admin-blog-remove', '');
+      deleteBtn.style.display = 'none';
+      document.getElementById('btn-admin-submit-blog').textContent = 'Đăng Bài Viết';
+    }
+
+    modal.classList.add('show');
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const tabs = document.querySelectorAll('.admin-nav-item');
     const sections = document.querySelectorAll('.admin-panel-section');
+    const tabToHash = {
+      'admin-tab-stats': 'stats',
+      'admin-tab-products': 'products',
+      'admin-tab-orders': 'orders',
+      'admin-tab-customers': 'customers',
+      'admin-tab-blog': 'blog',
+    };
+    const hashToTab = {
+      stats: 'admin-tab-stats',
+      products: 'admin-tab-products',
+      orders: 'admin-tab-orders',
+      customers: 'admin-tab-customers',
+      blog: 'admin-tab-blog',
+    };
 
-    function activateTab(tabId) {
+    function activateTab(tabId, updateUrl = true) {
       tabs.forEach((t) => t.classList.toggle('active', t.getAttribute('data-tab') === tabId));
       sections.forEach((s) => s.classList.toggle('active', s.id === tabId));
+      if (updateUrl && tabToHash[tabId]) {
+        window.history.replaceState(null, '', `#${tabToHash[tabId]}`);
+      }
       if (tabId === 'admin-tab-stats') loadStats();
       else if (tabId === 'admin-tab-products') loadProducts();
       else if (tabId === 'admin-tab-orders') loadOrders();
@@ -526,12 +723,16 @@
     });
 
     document.getElementById('admin-chart-filter')?.addEventListener('change', renderChart);
+    document.getElementById('btn-admin-refresh-stats')?.addEventListener('click', () => {
+      loadStats();
+      showToast('Đã làm mới số liệu thống kê.');
+    });
 
     // Product filters
-    let searchTimer = null;
+    let prodSearchTimer = null;
     document.getElementById('admin-prod-search')?.addEventListener('input', (e) => {
-      clearTimeout(searchTimer);
-      searchTimer = setTimeout(() => {
+      clearTimeout(prodSearchTimer);
+      prodSearchTimer = setTimeout(() => {
         prodState.search = e.target.value;
         prodState.page = 1;
         loadProducts();
@@ -546,6 +747,22 @@
       prodState.sale = e.target.value;
       prodState.page = 1;
       loadProducts();
+    });
+
+    // Order filters
+    let orderSearchTimer = null;
+    document.getElementById('admin-order-search')?.addEventListener('input', (e) => {
+      clearTimeout(orderSearchTimer);
+      orderSearchTimer = setTimeout(() => {
+        orderState.search = e.target.value;
+        orderState.page = 1;
+        loadOrders();
+      }, 250);
+    });
+    document.getElementById('admin-order-filter-status')?.addEventListener('change', (e) => {
+      orderState.status = e.target.value;
+      orderState.page = 1;
+      loadOrders();
     });
 
     // Product modal controls
@@ -565,7 +782,7 @@
       const salePrice = isSale ? parseInt(document.getElementById('admin-prod-sale-price').value, 10) : null;
 
       if (isSale && (!salePrice || salePrice <= 0 || salePrice >= price)) {
-        alert('Giá SALE phải lớn hơn 0 và nhỏ hơn giá gốc!');
+        showToast('Giá SALE phải lớn hơn 0 và nhỏ hơn giá gốc.', 'error');
         return;
       }
 
@@ -575,13 +792,13 @@
         L: parseInt(document.getElementById('admin-prod-stock-l').value, 10) || 0,
       };
       if (stock.S + stock.M + stock.L <= 0) {
-        alert('Vui lòng nhập tồn kho > 0 cho ít nhất 1 size!');
+        showToast('Vui lòng nhập tồn kho > 0 cho ít nhất 1 size.', 'error');
         return;
       }
 
       const images = [1, 2, 3, 4, 5].map((i) => document.getElementById(`admin-prod-img-${i}`).value).filter(Boolean);
       if (images.length === 0) {
-        alert('Vui lòng tải lên ít nhất 1 hình ảnh chính cho sản phẩm!');
+        showToast('Vui lòng tải lên ít nhất 1 hình ảnh chính cho sản phẩm.', 'error');
         return;
       }
 
@@ -597,25 +814,29 @@
         images,
       };
 
+      const submitBtn = document.getElementById('btn-admin-submit-prod');
+      submitBtn.disabled = true;
       try {
         if (pid) {
           await window.DVT.apiRequest(`/api/admin/products/${encodeURIComponent(pid)}`, {
             method: 'PUT',
             body: JSON.stringify(payload),
           });
-          alert('Đã cập nhật sản phẩm thành công!');
+          showToast('Đã cập nhật sản phẩm thành công.');
         } else {
           await window.DVT.apiRequest('/api/admin/products', {
             method: 'POST',
             body: JSON.stringify(payload),
           });
           prodState.page = 1;
-          alert('Đã thêm sản phẩm mới thành công!');
+          showToast('Đã thêm sản phẩm mới thành công.');
         }
         document.getElementById('modal-admin-product').classList.remove('show');
         loadProducts();
       } catch (err) {
-        alert(err.message);
+        showToast(err.message, 'error');
+      } finally {
+        submitBtn.disabled = false;
       }
     });
 
@@ -629,15 +850,16 @@
             holiday: document.getElementById('admin-voucher-holiday').value.trim(),
             code: document.getElementById('admin-voucher-code').value.trim().toUpperCase(),
             discount: parseInt(document.getElementById('admin-voucher-discount').value, 10),
+            minOrder: parseInt(document.getElementById('admin-voucher-min-order').value, 10) || 0,
             expiryDate: document.getElementById('admin-voucher-expiry').value,
             desc: document.getElementById('admin-voucher-desc').value.trim(),
           }),
         });
         document.getElementById('admin-voucher-form').reset();
         loadCustomersAndVouchers();
-        alert(`Đã phát hành thành công voucher ${res.voucher.code} cho toàn bộ khách hàng!`);
+        showToast(`Đã phát hành voucher ${res.voucher.code} cho toàn bộ thành viên.`);
       } catch (err) {
-        alert(err.message);
+        showToast(err.message, 'error');
       }
     });
 
@@ -659,40 +881,51 @@
         content: document.getElementById('admin-blog-content-input').value.trim(),
       };
 
+      const submitBtn = document.getElementById('btn-admin-submit-blog');
+      submitBtn.disabled = true;
       try {
         if (pid) {
           await window.DVT.apiRequest(`/api/admin/posts/${encodeURIComponent(pid)}`, {
             method: 'PUT',
             body: JSON.stringify(payload),
           });
-          alert('Đã cập nhật bài viết thành công!');
+          showToast('Đã cập nhật bài viết thành công.');
         } else {
           await window.DVT.apiRequest('/api/admin/posts', {
             method: 'POST',
             body: JSON.stringify(payload),
           });
-          alert('Đã đăng bài viết mới thành công!');
+          showToast('Đã đăng bài viết mới thành công.');
         }
         document.getElementById('modal-admin-blog').classList.remove('show');
         loadPosts();
       } catch (err) {
-        alert(err.message);
+        showToast(err.message, 'error');
+      } finally {
+        submitBtn.disabled = false;
       }
     });
 
     for (let i = 1; i <= 5; i++) {
-      setupImageUpload(`admin-prod-file-${i}`, `admin-prod-img-${i}`, `admin-prod-preview-${i}`, `admin-prod-upload-icon-${i}`);
+      setupImageUpload(
+        `admin-prod-file-${i}`,
+        `admin-prod-img-${i}`,
+        `admin-prod-preview-${i}`,
+        `admin-prod-upload-icon-${i}`,
+        `admin-prod-remove-${i}`
+      );
     }
-    setupImageUpload('admin-blog-file', 'admin-blog-img-val', 'admin-blog-preview', 'admin-blog-icon');
+    setupImageUpload('admin-blog-file', 'admin-blog-img-val', 'admin-blog-preview', 'admin-blog-icon', 'admin-blog-remove');
+
+    // Keyboard Escape closes open modals
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        document.getElementById('modal-admin-product')?.classList.remove('show');
+        document.getElementById('modal-admin-blog')?.classList.remove('show');
+      }
+    });
 
     const initialHash = window.location.hash.replace('#', '');
-    const mapHash = {
-      stats: 'admin-tab-stats',
-      products: 'admin-tab-products',
-      orders: 'admin-tab-orders',
-      customers: 'admin-tab-customers',
-      blog: 'admin-tab-blog',
-    };
-    activateTab(mapHash[initialHash] || 'admin-tab-stats');
+    activateTab(hashToTab[initialHash] || 'admin-tab-stats', false);
   });
 })();

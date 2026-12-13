@@ -127,3 +127,8 @@
   </div>
 
   <script src="/js/main.js"></script>
+  <% if (typeof chatEnabled !== 'undefined' && chatEnabled && (typeof activeNav === 'undefined' || activeNav !== 'admin')) { %>
+    <link rel="stylesheet" href="/css/chat-widget.css">
+    <script type="module" src="/js/chat-widget-entry.js"></script>
+    <%- include('chat-widget') %>
+  <% } %>

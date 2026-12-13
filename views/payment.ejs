@@ -6,14 +6,14 @@
     <div style="margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
       <div>
         <h1 style="font-family: var(--font-title); font-size: 1.9rem; margin: 0 0 6px; color: var(--dark);">
-          Thanh Toán Chuyển Khoản VietQR
+          Thanh Toán VietQR Qua Cổng SePay
         </h1>
         <p style="margin: 0; color: var(--dark-light); font-size: 0.95rem;">
           Mã đơn hàng: <strong style="color: var(--dark);">#<%= order.code %></strong> &bull;
           Tổng tiền: <strong style="color: var(--primary-hover);"><%= formatVnd(order.total) %></strong>
         </p>
       </div>
-      <div id="payment-status-badge" style="padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 0.9rem; background: #fff3cd; color: #856404;">
+      <div id="payment-status-badge" style="padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 0.9rem; background: <%= order.paymentStatus === 'PAID' ? '#d1e7dd' : (order.paymentStatus === 'CANCELLED' ? '#f8d7da' : '#fff3cd') %>; color: <%= order.paymentStatus === 'PAID' ? '#0f5132' : (order.paymentStatus === 'CANCELLED' ? '#842029' : '#856404') %>;">
         <%= order.paymentStatus === 'PAID' ? 'Đã thanh toán' : (order.paymentStatus === 'CANCELLED' ? 'Đã hủy / Hết hạn' : 'Đang chờ thanh toán') %>
       </div>
     </div>
@@ -41,59 +41,56 @@
       <a href="/" class="btn btn-primary">Quay Lại Cửa Hàng</a>
     </div>
 
-    <!-- Pending QR + Mock Bank Simulator -->
+    <!-- Pending SePay Panel -->
     <div id="payment-pending-panel" style="display: <%= order.paymentStatus === 'PENDING' ? 'grid' : 'none' %>; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; align-items: start;">
-      <!-- Left: VietQR -->
-      <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; text-align: center; box-shadow: var(--shadow-sm);">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);">
+      <!-- Left: SePay PG Action -->
+      <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-sm);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px solid var(--border);">
           <span style="font-size: 0.9rem; color: var(--dark-light);">Giữ chỗ tồn kho trong:</span>
           <span id="countdown-timer" style="font-family: monospace; font-size: 1.15rem; font-weight: 700; color: #dc3545;">15:00</span>
         </div>
 
-        <img
-          src="<%= qrUrl %>"
-          alt="Mã VietQR thanh toán đơn hàng <%= order.code %>"
-          style="width: 100%; max-width: 280px; border-radius: var(--radius-md); border: 1px solid var(--border); margin: 0 auto 16px; display: block;"
-        />
+        <% if (typeof sepayState !== 'undefined' && sepayState === 'success') { %>
+          <div style="background: #e9f3ec; color: #0f5132; border: 1px solid #badbcc; padding: 12px 14px; border-radius: var(--radius-md); font-size: 0.88rem; margin-bottom: 16px;">
+            Đang chờ SePay xác nhận giao dịch chuyển khoản. Trang sẽ tự động cập nhật sau vài giây...
+          </div>
+        <% } else if (typeof sepayState !== 'undefined' && (sepayState === 'cancel' || sepayState === 'error')) { %>
+          <div style="background: #fff3cd; color: #856404; border: 1px solid #ffe69c; padding: 12px 14px; border-radius: var(--radius-md); font-size: 0.88rem; margin-bottom: 16px;">
+            Giao dịch SePay chưa hoàn tất hoặc đã bị hủy. Bạn có thể bấm nút bên dưới để mở lại mã VietQR trong thời gian giữ chỗ.
+          </div>
+        <% } %>
 
-        <div style="text-align: left; background: var(--light); padding: 14px; border-radius: var(--radius-md); font-size: 0.9rem; line-height: 1.7;">
-          <div><strong>Ngân hàng:</strong> <%= bankInfo.bankId %></div>
-          <div><strong>Số tài khoản:</strong> <%= bankInfo.accountNo %></div>
-          <div><strong>Chủ tài khoản:</strong> <%= bankInfo.accountName %></div>
-          <div><strong>Số tiền:</strong> <strong style="color: var(--primary-hover);"><%= formatVnd(order.total) %></strong></div>
-          <div><strong>Nội dung CK:</strong> <code style="background: #fff; padding: 2px 6px; border-radius: 4px; border: 1px solid var(--border);"><%= order.code %></code></div>
-        </div>
+        <% if (typeof sepayConfigured !== 'undefined' && !sepayConfigured) { %>
+          <div style="background: #f8d7da; color: #842029; border: 1px solid #f5c2c7; padding: 12px 14px; border-radius: var(--radius-md); font-size: 0.88rem; margin-bottom: 16px;">
+            Chưa cấu hình <code>SEPAY_MERCHANT_ID</code> và <code>SEPAY_SECRET_KEY</code> trong file <code>.env</code>.
+          </div>
+        <% } %>
 
-        <p style="margin: 14px 0 0; font-size: 0.82rem; color: var(--dark-light);">
+        <button type="button" id="btn-sepay-pay" class="btn btn-primary btn-block" style="padding: 13px;">
+          Mở Cổng VietQR SePay (<%= formatVnd(order.total) %>)
+        </button>
+
+        <div id="sepay-pay-error" style="display: none; margin-top: 12px; color: var(--error); font-size: 0.86rem;"></div>
+
+        <p style="margin: 14px 0 0; font-size: 0.82rem; color: var(--dark-light); text-align: center;">
           Trang đang tự động kiểm tra trạng thái thanh toán mỗi 3 giây...
         </p>
       </div>
 
-      <!-- Right: Mock Bank Simulator -->
+      <!-- Right: How to scan -->
       <div style="background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow-sm);">
         <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 12px;">
-          <span style="background: #0d6efd; color: #fff; font-size: 0.75rem; font-weight: 700; padding: 4px 8px; border-radius: 4px;">DEMO</span>
-          <h3 style="font-family: var(--font-title); font-size: 1.25rem; margin: 0; color: var(--dark);">
-            Mock Bank Simulator
+          <span style="background: #0d7a5f; color: #fff; font-size: 0.72rem; font-weight: 700; padding: 4px 8px; border-radius: 4px;">SEPAY VIETQR</span>
+          <h3 style="font-family: var(--font-title); font-size: 1.2rem; margin: 0; color: var(--dark);">
+            Hướng Dẫn Quét Mã
           </h3>
         </div>
-        <p style="font-size: 0.9rem; color: var(--dark-light); margin-bottom: 18px;">
-          Giả lập App Ngân hàng gửi Webhook (<code>POST /api/webhooks/bank-transfer</code>) kèm chữ ký <code>x-api-key</code> về Backend để kiểm thử luồng thanh toán thời gian thực.
-        </p>
-
-        <div style="display: flex; flex-direction: column; gap: 10px;">
-          <button type="button" id="btn-sim-success" class="btn btn-primary" style="width: 100%; padding: 12px;">
-            Giả lập chuyển khoản thành công (<%= formatVnd(order.total) %>)
-          </button>
-          <button type="button" id="btn-sim-underpay" class="btn btn-outline" style="width: 100%; padding: 10px;">
-            Test chuyển thiếu tiền (<%= formatVnd(Math.max(1000, order.total - 50000)) %>)
-          </button>
-          <button type="button" id="btn-sim-wrong-content" class="btn btn-outline" style="width: 100%; padding: 10px;">
-            Test chuyển sai nội dung (SAI_NOI_DUNG)
-          </button>
-        </div>
-
-        <div id="sim-webhook-log" style="margin-top: 16px; display: none; padding: 12px; border-radius: var(--radius-md); font-size: 0.85rem; background: #f8f9fa; border: 1px solid var(--border); word-break: break-word;"></div>
+        <ol style="font-size: 0.88rem; color: var(--dark-light); line-height: 1.85; padding-left: 18px; list-style: decimal;">
+          <li>Bấm nút <strong>Mở Cổng VietQR SePay</strong> bên cạnh để hiện mã QR.</li>
+          <li>Mở bất kỳ <strong>App Ngân hàng</strong> hoặc <strong>Ví MoMo</strong> trên điện thoại và chọn Quét mã QR.</li>
+          <li>Chuyển đúng số tiền <strong><%= formatVnd(order.total) %></strong> và giữ nguyên nội dung chuyển khoản.</li>
+          <li>Sau 2–3 giây, hệ thống tự động xác nhận và chuyển đơn sang trạng thái <strong>Đã thanh toán</strong>.</li>
+        </ol>
       </div>
     </div>
   </div>
@@ -103,9 +100,7 @@
   (function () {
     const orderCode = <%- JSON.stringify(order.code) %>;
     const orderPhone = <%- JSON.stringify(order.phone || '') %>;
-    const orderTotal = <%= Number(order.total) || 0 %>;
     const expiresAtMs = <%- order.paymentExpiresAt ? JSON.stringify(new Date(order.paymentExpiresAt).getTime()) : 'null' %>;
-    const webhookApiKey = <%- JSON.stringify(webhookApiKey) %>;
     let currentPaymentStatus = <%- JSON.stringify(order.paymentStatus) %>;
 
     const pendingPanel = document.getElementById('payment-pending-panel');
@@ -113,7 +108,6 @@
     const expiredPanel = document.getElementById('payment-expired-panel');
     const statusBadge = document.getElementById('payment-status-badge');
     const timerEl = document.getElementById('countdown-timer');
-    const logEl = document.getElementById('sim-webhook-log');
 
     function showPaidState() {
       currentPaymentStatus = 'PAID';
@@ -140,6 +134,12 @@
         statusBadge.style.background = '#f8d7da';
         statusBadge.style.color = '#842029';
       }
+    }
+
+    if (currentPaymentStatus === 'PAID') {
+      setTimeout(() => {
+        window.location.href = `/track-order?code=${encodeURIComponent(orderCode)}&contact=${encodeURIComponent(orderPhone)}`;
+      }, 2500);
     }
 
     // Countdown timer
@@ -178,49 +178,54 @@
       setInterval(pollStatus, 3000);
     }
 
-    // Mock Bank Simulator actions
-    async function sendMockWebhook({ amount, transferContent }) {
-      logEl.style.display = 'block';
-      logEl.style.color = '#495057';
-      logEl.textContent = 'Đang gửi Webhook đến /api/webhooks/bank-transfer...';
+    // SePay PG redirect form submit
+    const sepayBtn = document.getElementById('btn-sepay-pay');
+    if (sepayBtn) {
+      sepayBtn.addEventListener('click', async () => {
+        const errEl = document.getElementById('sepay-pay-error');
+        sepayBtn.disabled = true;
+        const origText = sepayBtn.textContent;
+        sepayBtn.textContent = 'Đang chuyển sang cổng SePay...';
+        if (errEl) errEl.style.display = 'none';
 
-      try {
-        const res = await fetch('/api/webhooks/bank-transfer', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-api-key': webhookApiKey,
-          },
-          body: JSON.stringify({
-            orderCode,
-            amount,
-            transferContent,
-          }),
-        });
-        const data = await res.json();
-        logEl.style.color = data.success ? '#0f5132' : '#842029';
-        logEl.innerHTML = `<strong>HTTP ${res.status}:</strong> ${data.message || ''}`;
-        if (data.success) {
-          showPaidState();
+        try {
+          const res = await fetch('/api/payments/sepay/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderCode, paymentMethod: 'BANK_TRANSFER' }),
+          });
+          const data = await res.json();
+          if (!res.ok || !data.success || !data.checkoutUrl || !data.fields) {
+            throw new Error(data.message || 'Không khởi tạo được cổng thanh toán SePay.');
+          }
+          const form = document.createElement('form');
+          form.method = 'POST';
+          form.action = data.checkoutUrl;
+          form.style.display = 'none';
+          for (const [k, v] of Object.entries(data.fields)) {
+            if (v === undefined || v === null) continue;
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = k;
+            input.value = String(v);
+            form.appendChild(input);
+          }
+          document.body.appendChild(form);
+          form.submit();
+        } catch (err) {
+          if (errEl) {
+            errEl.textContent = err.message;
+            errEl.style.display = 'block';
+          }
+          sepayBtn.disabled = false;
+          sepayBtn.textContent = origText;
         }
-      } catch (err) {
-        logEl.style.color = '#842029';
-        logEl.textContent = `Lỗi kết nối: ${err.message}`;
-      }
+      });
     }
-
-    document.getElementById('btn-sim-success')?.addEventListener('click', () => {
-      sendMockWebhook({ amount: orderTotal, transferContent: orderCode });
-    });
-
-    document.getElementById('btn-sim-underpay')?.addEventListener('click', () => {
-      sendMockWebhook({ amount: Math.max(1000, orderTotal - 50000), transferContent: orderCode });
-    });
-
-    document.getElementById('btn-sim-wrong-content')?.addEventListener('click', () => {
-      sendMockWebhook({ amount: orderTotal, transferContent: 'SAI_NOI_DUNG' });
-    });
   })();
 </script>
 
 <%- include('partials/footer') %>
+<%- include('partials/auth-modals') %>
+</body>
+</html>

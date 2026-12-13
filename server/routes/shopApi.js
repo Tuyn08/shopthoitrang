@@ -2,6 +2,13 @@ const express = require('express');
 const productModel = require('../models/productModel');
 const voucherModel = require('../models/voucherModel');
 const orderModel = require('../models/orderModel');
+const {
+  createSePayCheckout,
+  verifySePayIpnSecret,
+  parseSePayIpnPayload,
+  retrieveSePayOrder,
+  resolveRequestBaseUrl,
+} = require('../sepay-service');
 
 const router = express.Router();
 
@@ -143,44 +150,103 @@ router.post('/orders/:code/cancel', async (req, res, next) => {
   }
 });
 
-// Polling endpoint: check order payment status (auto-expires & releases stock if overdue)
+// Polling endpoint: check order payment status (auto-expires & syncs with SePay API if still PENDING)
 router.get('/orders/:code/status', async (req, res, next) => {
   try {
-    const statusInfo = await orderModel.getOrderPaymentStatus(req.params.code);
+    let statusInfo = await orderModel.getOrderPaymentStatus(req.params.code);
     if (!statusInfo) {
       return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng.' });
     }
+
+    if (statusInfo.paymentMethod === 'SEPAY' && statusInfo.paymentStatus === 'PENDING') {
+      const sepayOrder = await retrieveSePayOrder(statusInfo.code);
+      if (sepayOrder && sepayOrder.isPaid) {
+        const updated = await orderModel.markOrderPaidByGateway({
+          orderCode: sepayOrder.orderCode || statusInfo.code,
+          amount: sepayOrder.amount,
+          gatewayName: 'SePay',
+        });
+        statusInfo = {
+          ...statusInfo,
+          status: updated.order.status,
+          paymentStatus: updated.order.paymentStatus,
+        };
+      }
+    }
+
     res.json({ success: true, ...statusInfo });
   } catch (err) {
     next(err);
   }
 });
 
-// Simulated Bank Transfer Webhook (protected by x-api-key)
-router.post('/webhooks/bank-transfer', async (req, res, next) => {
+// Create SePay PG signed checkout form fields for a pending SEPAY order
+router.post('/payments/sepay/create', async (req, res, next) => {
   try {
-    const expectedKey = process.env.WEBHOOK_API_KEY || 'dvt-webhook-secret-2026';
-    const providedKey = req.get('x-api-key');
+    const orderCode = String(req.body?.orderCode || '').trim().toUpperCase();
+    const paymentMethod = typeof req.body?.paymentMethod === 'string' ? req.body.paymentMethod.trim() : 'BANK_TRANSFER';
 
-    if (!providedKey || providedKey !== expectedKey) {
-      return res.status(401).json({
-        success: false,
-        message: 'Chữ ký bí mật (x-api-key) không hợp lệ.',
-      });
+    if (!orderCode) {
+      return res.status(400).json({ success: false, message: 'Thiếu mã đơn hàng.' });
     }
 
-    const { orderCode, amount, transferContent } = req.body || {};
-    const result = await orderModel.processBankTransferWebhook({
-      orderCode,
-      amount,
-      transferContent,
+    const statusInfo = await orderModel.getOrderPaymentStatus(orderCode);
+    if (!statusInfo) {
+      return res.status(404).json({ success: false, message: 'Không tìm thấy đơn hàng.' });
+    }
+
+    const order = await orderModel.getOrderByCode(orderCode);
+    if (order.paymentMethod !== 'SEPAY') {
+      return res.status(400).json({ success: false, message: 'Đơn hàng này không sử dụng cổng SePay.' });
+    }
+    if (order.paymentStatus === 'PAID') {
+      return res.status(400).json({ success: false, message: 'Đơn hàng đã được thanh toán.' });
+    }
+    if (order.paymentStatus !== 'PENDING') {
+      return res.status(400).json({ success: false, message: 'Đơn hàng đã bị hủy hoặc hết hạn thanh toán.' });
+    }
+
+    const checkout = createSePayCheckout({
+      order,
+      baseUrl: resolveRequestBaseUrl(req),
+      paymentMethod,
     });
 
-    res.json({
+    res.json({ success: true, ...checkout });
+  } catch (err) {
+    if (err.status) {
+      return res.status(err.status).json({ success: false, message: err.message });
+    }
+    next(err);
+  }
+});
+
+// SePay PG IPN Webhook (X-Secret-Key verified, returns HTTP 200 OK)
+router.post('/webhooks/sepay', async (req, res, next) => {
+  try {
+    if (!verifySePayIpnSecret(req.headers)) {
+      return res.status(401).json({ success: false, message: 'X-Secret-Key không hợp lệ.' });
+    }
+
+    const parsed = parseSePayIpnPayload(req.body);
+    if (!parsed.orderCode) {
+      return res.status(400).json({ success: false, message: 'Thiếu mã đơn hàng (order_invoice_number).' });
+    }
+
+    if (!parsed.isPaid) {
+      return res.status(200).json({ success: true, ignored: true });
+    }
+
+    const result = await orderModel.markOrderPaidByGateway({
+      orderCode: parsed.orderCode,
+      amount: parsed.amount,
+      gatewayName: 'SePay',
+    });
+
+    return res.status(200).json({
       success: true,
       idempotent: result.idempotent,
       message: result.message,
-      order: result.order,
     });
   } catch (err) {
     if (err.status) {

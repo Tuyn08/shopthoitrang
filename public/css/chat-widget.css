@@ -97,6 +97,13 @@
   box-shadow: 0 0 0 3px rgba(157, 199, 157, 0.16);
 }
 
+.chat-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.chat-reset,
 .chat-close {
   display: grid;
   width: 36px;
@@ -108,8 +115,19 @@
   line-height: 1;
 }
 
+.chat-reset svg {
+  width: 17px;
+  height: 17px;
+}
+
+.chat-reset:hover:not(:disabled),
 .chat-close:hover {
   background: rgba(255, 255, 255, 0.12);
+}
+
+.chat-reset:disabled {
+  opacity: 0.5;
+  cursor: wait;
 }
 
 .chat-message-list {

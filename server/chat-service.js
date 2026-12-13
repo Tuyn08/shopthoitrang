@@ -5,43 +5,21 @@ const MAX_HISTORY_MESSAGES = 10;
 const MAX_HISTORY_MESSAGE_LENGTH = 1000;
 const MAX_HISTORY_TOTAL_LENGTH = 5000;
 const MAX_PRODUCTS = 8;
+const MAX_CATALOG_PRODUCTS = 50;
+const MAX_REPLY_LENGTH = 3000;
 const MAX_PRICE = 2147483647;
+const MAX_DATA_IMAGE_LENGTH = 250000;
+const SAFE_DATA_IMAGE_RE = /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
+
 let defaultGeminiService;
 
 const { foldVietnamese } = require('./chat-product-adapter');
+const { VALID_INTENTS, DEFAULT_STORE_INFO } = require('./gemini-service');
 
-const ADVICE_REPLIES = Object.freeze({
-  show_results: 'Tôi tìm được một số sản phẩm phù hợp. Hãy xem thẻ bên dưới để đối chiếu giá và size hiện có.',
-  balanced_colors: 'Bạn có thể chọn một món làm điểm nhấn màu sắc, rồi phối các món còn lại theo tông trung tính.',
-  balanced_proportions: 'Để tổng thể cân đối, thử phối món phom rộng với món có phom gọn hơn.',
-  layering: 'Bạn có thể thêm một lớp khoác nhẹ để tạo chiều sâu, phù hợp với thời tiết và hoàn cảnh.',
-  formal_occasion: 'Với dịp trang trọng, ưu tiên phom gọn và phụ kiện tối giản.',
-  casual_occasion: 'Cho dịp thường ngày, ưu tiên sự thoải mái và các món dễ vận động.',
-  ask_preference: 'Bạn thích phong cách thanh lịch, năng động hay tối giản hơn?'
-});
+const INTENTS = new Set(VALID_INTENTS);
 
-const INTENTS = new Set([
-  'product_search',
-  'outfit_advice',
-  'budget_search',
-  'product_info',
-  'compare_products',
-  'style_advice',
-  'out_of_scope',
-  'insufficient_info'
-]);
-
-const CATEGORY_ALIASES = Object.freeze([
-  ['top & blouse', 'TOP & BLOUSE'],
-  ['top & skirt', 'TOP & SKIRT'],
-  ['sleep wear', 'SLEEP WEAR'],
-  ['sleepwear', 'SLEEP WEAR'],
-  ['accessories', 'ACCESSORIES'],
-  ['phu kien', 'ACCESSORIES'],
-  ['do ngu', 'SLEEP WEAR'],
-  ['dress', 'DRESS'],
-  ['pants', 'PANTS']
-]);
+const OUT_OF_SCOPE_REPLY =
+  'Mình là trợ lý thời trang của Đẹp và Thơm Boutique, chỉ hỗ trợ tìm sản phẩm, tư vấn phối đồ, chọn size và thông tin cửa hàng nhé.';
 
 class ChatServiceError extends Error {
   constructor(code, message, status = 400, intent = null) {
@@ -129,102 +107,19 @@ function normalizeRequest(body) {
   return { message, history: normalizedHistory, intentHint };
 }
 
-function hasFashionContext(message) {
+function hasFashionOrStoreContext(message) {
   const text = foldVietnamese(message);
 
-  return /\b(?:ao|quan|vay|dam|giay|dep|tui|mu|khan|pijama|linen|lua|croptop|gile|maxi|tote|jeans|denim|thoi trang|phoi do|trang phuc|mac|size|mau sac|mau|san pham|blazer|hoodie|sneaker|dress|blouse|skirt|pants|sleep|accessories|phu kien|do ngu|ton kho)\b/
+  return /\b(?:ao|quan|vay|dam|giay|dep|tui|mu|khan|pijama|linen|lua|soi tre|croptop|gile|maxi|tote|jeans|denim|thoi trang|phoi do|trang phuc|mac|size|mau sac|mau|san pham|blazer|hoodie|sneaker|dress|blouse|skirt|pants|sleep|accessories|phu kien|do ngu|ton kho|sale|giam gia|khuyen mai|ship|giao hang|doi tra|cua hang|shop|boutique|hotline|dia chi|dep va thom)\b/
     .test(text);
 }
 
-function classifyIntent(message, intentHint) {
+function isClearlyOutOfScope(message) {
   const text = foldVietnamese(message);
+  const offTopic =
+    /\b(?:thoi tiet|chinh tri|lap trinh|code|toan hoc|bong da|tin tuc|nau an|chung khoan|crypto|bitcoin)\b/;
 
-  const compare = /\b(?:so sanh|khac nhau|dat canh)\b/.test(text);
-  const info = /\b(?:thong tin|chi tiet|mo ta|con size|size nao|gia bao nhieu|ton kho|con hang)\b/.test(text);
-  const budget = parseBudget(text) !== null;
-
-  const hasInvalidBudget =
-    /\b(?:ngan sach|duoi|toi da|khong qua|trong khoang|tam|khoang|gia|budget)\b/.test(text) &&
-    /\d/.test(text) &&
-    !budget;
-
-  const search = /\b(?:tim|mua|co ban|san pham nao|goi y san pham)\b/.test(text);
-  const outfit = /\b(?:phoi do|mac gi|di choi|di lam|du tiec|outfit)\b/.test(text);
-  const style = /\b(?:phong cach|mau sac|mau nao hop|tu van phong cach)\b/.test(text);
-
-  const actionCount = [compare, info, search, outfit, style].filter(Boolean).length;
-
-  const outsideStoreTopic =
-    /\b(?:thoi tiet|chinh tri|lap trinh|code|toan hoc|bong da|tin tuc|nau an|du lich|chung khoan|crypto)\b/;
-
-  if (outsideStoreTopic.test(text)) {
-    if (actionCount || budget || hasFashionContext(message)) {
-      return 'insufficient_info';
-    }
-
-    return 'out_of_scope';
-  }
-
-  if (hasInvalidBudget) {
-    return 'insufficient_info';
-  }
-
-  if (
-    search &&
-    /\b(?:ngan sach|budget)\b/.test(text) &&
-    !budget
-  ) {
-    return 'insufficient_info';
-  }
-
-  if (budget && (compare || info || outfit || style)) {
-    return 'insufficient_info';
-  }
-
-  if (actionCount > 1) {
-    return 'insufficient_info';
-  }
-
-  if (compare &&
-    extractExplicitIds(message).length < 2 &&
-    extractComparisonTerms(message).length !== 2) {
-    return 'insufficient_info';
-  }
-
-  if (search && !budget && !hasSpecificProductCriteria(message)) {
-    return 'insufficient_info';
-  }
-
-  if (info && !hasSpecificProductCriteria(message)) {
-    return 'insufficient_info';
-  }
-
-  if (outfit &&
-    !/\b(?:di choi|di lam|du tiec|du dam cuoi|di hoc)\b/.test(text) &&
-    !hasSpecificProductCriteria(message)) {
-    return 'insufficient_info';
-  }
-
-  if (style && !hasSpecificProductCriteria(message)) {
-    return 'insufficient_info';
-  }
-
-  if (compare) return 'compare_products';
-  if (info) return 'product_info';
-  if (budget) return 'budget_search';
-  if (search) return 'product_search';
-  if (outfit) return 'outfit_advice';
-  if (style) return 'style_advice';
-
-  if (intentHint && intentHint !== 'out_of_scope' && hasFashionContext(message)) {
-    return intentHint;
-  }
-
-  if (hasFashionContext(message)) {
-    return 'product_search';
-  }
-
-  return 'insufficient_info';
+  return offTopic.test(text) && !hasFashionOrStoreContext(message);
 }
 
 function parseBudget(message) {
@@ -233,10 +128,7 @@ function parseBudget(message) {
   function toAmount(rawAmount, unit = '') {
     let normalized;
 
-    if (
-      ['trieu', 'tr'].includes(unit) &&
-      /^\d+,\d{1,2}$/.test(rawAmount)
-    ) {
+    if (['trieu', 'tr'].includes(unit) && /^\d+,\d{1,2}$/.test(rawAmount)) {
       normalized = rawAmount.replace(',', '.');
     } else {
       normalized = rawAmount.replace(/[.,]/g, '');
@@ -248,15 +140,11 @@ function parseBudget(message) {
       return null;
     }
 
-    if (
-      !['trieu', 'tr'].includes(unit) &&
-      !Number.isSafeInteger(amount)
-    ) {
+    if (!['trieu', 'tr'].includes(unit) && !Number.isSafeInteger(amount)) {
       return null;
     }
 
     let multiplier = 1;
-
     if (['trieu', 'tr'].includes(unit)) {
       multiplier = 1000000;
     } else if (['nghin', 'ngan', 'k'].includes(unit)) {
@@ -265,9 +153,7 @@ function parseBudget(message) {
 
     const result = amount * multiplier;
 
-    return Number.isSafeInteger(result) && result <= MAX_PRICE
-      ? result
-      : null;
+    return Number.isSafeInteger(result) && result <= MAX_PRICE ? result : null;
   }
 
   const rangeMatch = text.match(
@@ -285,97 +171,42 @@ function parseBudget(message) {
     /\b(\d[\d.,]*)\s*(trieu|tr|nghin|ngan|k)\b/i
   );
 
-  if (!match) {
-    return null;
-  }
-
+  if (!match) return null;
   return toAmount(match[1], match[2] || '');
 }
 
 function extractExplicitIds(message) {
   const matches = message.matchAll(
-    /(?:mã|ma(?=\s|[:#])|id)\s*(?:sản phẩm|san pham)?\s*[:#]?\s*([a-z0-9_-]{1,100})/gi
+    /(?:mã|ma(?=\s|[:#])|id)\s*(?:sản phẩm|san pham|sp)?\s*[:#]?\s*([a-z0-9_-]{2,100})/gi
   );
 
   return [...new Set([...matches].map(match => match[1]))].slice(0, 4);
-}
-
-function extractCategory(message) {
-  const text = foldVietnamese(message).replace(/\s+/g, ' ').trim();
-  const hasCategoryIntent = /\b(?:danh muc|phan loai|nhom|loai|category)\b/.test(text);
-
-  for (const [alias, canonical] of CATEGORY_ALIASES) {
-    const escaped = alias.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const regex = new RegExp(`(?:^|[^a-z0-9])${escaped}(?=$|[^a-z0-9])`, 'i');
-    if (regex.test(text) && (hasCategoryIntent || text === alias || /^(?:tim|loc|xem|san pham|do)\s+/.test(text))) {
-      return canonical;
-    }
-  }
-
-  return undefined;
-}
-
-function extractKeyword(message) {
-  return foldVietnamese(message)
-    .replace(/^(?:toi muon|minh muon|hay|vui long)?\s*(?:tim kiem|tim|loc|goi y|cho toi xem|cho minh xem|tu van|so sanh|thong tin|chi tiet)\s*/i, '')
-    .replace(/\b(?:san pham|trang phuc|quan ao|mau sac|mau nao hop|danh muc|phan loai|goi y)\b/g, ' ')
-    .replace(/\b(?:phu hop|giup toi|giup minh|nhe|nha|voi|a|la|dang|can tim|hay)\b/g, ' ')
-    .replace(/\b(?:thong tin|chi tiet|mo ta|gia bao nhieu|ton kho|con hang)\b/g, ' ')
-    .replace(/\bsize\s+[a-z0-9]{1,10}\b/g, ' ')
-    .replace(/\b(?:ngan sach|duoi|toi da|khong qua|trong khoang|tam|khoang)\b.*$/i, '')
-    .replace(/\b(?:gia|budget)\b.*$/i, '')
-    .replace(/[?!.,;]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, 120);
-}
-
-function hasSpecificProductCriteria(message) {
-  const remaining = extractKeyword(message)
-    .replace(/\b(?:san pham|mau sac|mau nao hop|mau|nao|phu hop|giup|toi|minh|nhe|la|gi|mac|phoi do|phong cach)\b/g, '')
-    .trim();
-
-  return Boolean(remaining) ||
-    extractCategory(message) !== undefined ||
-    extractExplicitIds(message).length > 0 ||
-    extractSize(message) !== undefined;
-}
-
-function extractSize(message) {
-  const match = foldVietnamese(message).match(/\bsize\s*([a-z0-9]{1,10})\b/i);
-
-  return match ? match[1].toUpperCase() : undefined;
-}
-
-function extractComparisonTerms(message) {
-  const cleaned = foldVietnamese(message)
-    .replace(/^(?:hay\s+)?so sanh\s+/i, '')
-    .replace(/\b(?:giup toi|giup minh|nhe)\b/gi, '')
-    .trim();
-
-  const terms = cleaned.split(/\s+(?:va|voi|so voi|vs\.?|versus)\s+/i)
-    .map(term => term.trim())
-    .filter(Boolean);
-
-  return terms.length === 2 ? terms : [];
 }
 
 function formatPrice(price) {
   return `${price.toLocaleString('vi-VN')}đ`;
 }
 
-function formatSizesWithStock(product) {
-  if (!product.availableSizes.length) {
-    return 'hết hàng';
+function sanitizePublicImages(images) {
+  if (!Array.isArray(images)) return [];
+  const clean = [];
+  for (const raw of images) {
+    if (typeof raw !== 'string') continue;
+    const val = raw.trim();
+    if (!val) continue;
+    if (/^data:/i.test(val)) {
+      if (SAFE_DATA_IMAGE_RE.test(val) && val.length <= MAX_DATA_IMAGE_LENGTH) {
+        clean.push(val);
+        break; // Keep only primary thumbnail for base64 to avoid bloated JSON payloads
+      }
+      continue;
+    }
+    if (val.length <= 2000) {
+      clean.push(val);
+      if (clean.length >= 3) break;
+    }
   }
-  if (product.stock && typeof product.stock === 'object') {
-    const entries = product.availableSizes.map(size => {
-      const qty = product.stock[size];
-      return Number.isSafeInteger(qty) && qty > 0 ? `${size} (${qty})` : size;
-    });
-    return entries.join(', ');
-  }
-  return product.availableSizes.join(', ');
+  return clean;
 }
 
 function publicProduct(product) {
@@ -385,25 +216,66 @@ function publicProduct(product) {
     category: product.category,
     price: product.price,
     effectivePrice: product.effectivePrice,
-    images: product.images.slice(0, 3),
-    sizes: product.sizes.slice(0, 20),
-    availableSizes: product.availableSizes.slice(0, 20)
+    images: sanitizePublicImages(product.images),
+    sizes: (product.sizes || []).slice(0, 20),
+    availableSizes: (product.availableSizes || []).slice(0, 20)
   };
 }
 
-function renderAdvice(generated) {
-  const codes = generated && generated.adviceCodes;
-
-  if (!Array.isArray(codes) || codes.length < 1 || codes.length > 3 ||
-    codes.some(code => !Object.hasOwn(ADVICE_REPLIES, code))) {
+function validateGeneratedAdvice(generated) {
+  if (
+    !isPlainObject(generated) ||
+    !INTENTS.has(generated.intent) ||
+    typeof generated.reply !== 'string' ||
+    !Array.isArray(generated.productIds)
+  ) {
     fail('CHAT_INVALID_RESPONSE', 'Dịch vụ tư vấn trả về phản hồi không hợp lệ.', 502);
   }
 
-  return [...new Set(codes)].map(code => ADVICE_REPLIES[code]).join(' ');
+  const reply = generated.reply.trim();
+  if (!reply || reply.length > MAX_REPLY_LENGTH) {
+    fail('CHAT_INVALID_RESPONSE', 'Dịch vụ tư vấn trả về phản hồi không hợp lệ.', 502);
+  }
+
+  if (generated.productIds.some(id => typeof id !== 'string')) {
+    fail('CHAT_INVALID_RESPONSE', 'Dịch vụ tư vấn trả về phản hồi không hợp lệ.', 502);
+  }
+
+  return {
+    intent: generated.intent,
+    reply,
+    productIds: generated.productIds.map(id => id.trim()).filter(Boolean)
+  };
+}
+
+function hydrateProductsFromCatalog(productIds, catalog) {
+  const byId = new Map();
+  const bySku = new Map();
+
+  for (const product of catalog) {
+    byId.set(product.id, product);
+    if (product.sku) {
+      bySku.set(product.sku.toUpperCase(), product);
+    }
+  }
+
+  const resolved = [];
+  const seen = new Set();
+
+  for (const rawKey of productIds) {
+    const match = byId.get(rawKey) || bySku.get(rawKey.toUpperCase());
+    if (!match || seen.has(match.id)) continue;
+    seen.add(match.id);
+    resolved.push(match);
+    if (resolved.length >= MAX_PRODUCTS) break;
+  }
+
+  return resolved;
 }
 
 function createChatService({
   productSearchService = require('./chat-product-adapter').createChatProductAdapter(),
+  storeInfo = DEFAULT_STORE_INFO,
   generateReply = async input => {
     const { createGeminiService } = require('./gemini-service');
 
@@ -425,233 +297,31 @@ function createChatService({
     throw new TypeError('generateReply must be a function');
   }
 
-  async function search(criteria) {
-    const payload = {
-      keyword: criteria.keyword || undefined,
-      maxPrice: criteria.maxPrice,
-      size: criteria.size,
-      limit: criteria.limit || MAX_PRODUCTS
-    };
-    if (criteria.category) {
-      payload.category = criteria.category;
+  async function loadCatalog() {
+    if (typeof productSearchService.listCatalog === 'function') {
+      return productSearchService.listCatalog({ limit: MAX_CATALOG_PRODUCTS });
     }
-    return productSearchService.searchProducts(payload);
+    return productSearchService.searchProducts({ limit: 20 });
   }
 
-  async function run(body) {
-    const request = normalizeRequest(body);
-    const intent = classifyIntent(request.message, request.intentHint);
-
-    const withIntent = error => {
-      if (error instanceof ChatServiceError) {
-        error.intent = intent;
+  async function totalForExplicitIds(rawIds, maxBudget) {
+    const resolvedProducts = [];
+    for (const rawId of rawIds) {
+      const product = typeof productSearchService.findByIdOrSku === 'function'
+        ? await productSearchService.findByIdOrSku(rawId)
+        : await productSearchService.getProductById(rawId);
+      if (!product) {
+        const err = new Error(`Product not found: ${rawId}`);
+        err.code = 'PRODUCT_NOT_FOUND';
+        throw err;
       }
-
-      return error;
-    };
-
-    try {
-      if (intent === 'out_of_scope') {
-        return {
-          intent,
-          reply: 'Tôi có thể hỗ trợ tìm kiếm và tư vấn sản phẩm thời trang của cửa hàng.',
-          products: []
-        };
-      }
-
-      if (intent === 'insufficient_info') {
-        return {
-          intent,
-          reply: 'Bạn đang tìm sản phẩm hoặc cần tư vấn trang phục cho dịp nào?',
-          products: []
-        };
-      }
-
-      if (intent === 'compare_products') {
-        return await compareProducts(request.message);
-      }
-
-      if (intent === 'product_info') {
-        return await getProductInfo(request.message);
-      }
-
-      if (intent === 'budget_search') {
-        const maxPrice = parseBudget(request.message);
-
-        if (maxPrice === null) {
-          return {
-            intent: 'insufficient_info',
-            reply: 'Bạn cho tôi biết ngân sách tối đa cụ thể nhé.',
-            products: []
-          };
-        }
-
-        const ids = extractExplicitIds(request.message);
-
-        if (ids.length >= 2 && /\b(tổng|set gồm|bộ gồm)\b/i.test(request.message)) {
-          return await totalForExplicitIds(ids, maxPrice);
-        }
-
-        const category = extractCategory(request.message);
-        return await suggestFromDatabase(request, intent, {
-          keyword: category ? undefined : extractKeyword(request.message),
-          category,
-          maxPrice,
-          size: extractSize(request.message)
-        });
-      }
-
-      const category = intent === 'outfit_advice' || intent === 'style_advice'
-        ? undefined
-        : extractCategory(request.message);
-
-      return await suggestFromDatabase(request, intent, {
-        keyword: intent === 'outfit_advice' || intent === 'style_advice' || category
-          ? undefined
-          : extractKeyword(request.message),
-        category,
-        size: extractSize(request.message)
-      });
-    } catch (error) {
-      throw withIntent(mapServiceError(error));
-    }
-  }
-
-  async function suggestFromDatabase(request, intent, criteria) {
-    const matches = await search({
-      ...criteria,
-      limit: MAX_PRODUCTS
-    });
-
-    const products = matches.slice(0, MAX_PRODUCTS);
-
-    if (!products.length) {
-      return {
-        intent,
-        reply: 'Tôi chưa tìm thấy sản phẩm phù hợp. Bạn thử đổi từ khóa, size hoặc ngân sách nhé.',
-        products: []
-      };
+      resolvedProducts.push(product);
     }
 
-    const generatedReply = await generateReply({
-      message: request.message,
-      history: request.history,
-      intent: intent === 'compare_products' ? 'product_comparison' : intent,
-      products
-    });
-
-    const reply = renderAdvice(generatedReply);
-
-    return {
-      intent,
-      reply,
-      products: products.map(publicProduct)
-    };
-  }
-
-  async function getProductInfo(message) {
-    const ids = extractExplicitIds(message);
-    let products;
-
-    if (ids.length) {
-      const product = await productSearchService.getProductById(ids[0]);
-      products = product ? [product] : [];
-    } else {
-      const category = extractCategory(message);
-      products = await search({
-        keyword: category ? undefined : extractKeyword(message),
-        category,
-        limit: MAX_PRODUCTS
-      });
-    }
-
-    if (!products.length) {
-      return {
-        intent: 'product_info',
-        reply: 'Tôi chưa tìm thấy sản phẩm đó trong danh mục hiện có.',
-        products: []
-      };
-    }
-
-    const lines = products.slice(0, MAX_PRODUCTS).map(product => {
-      const priceText = product.effectivePrice < product.price
-        ? `${formatPrice(product.effectivePrice)} (giá gốc ${formatPrice(product.price)})`
-        : formatPrice(product.effectivePrice);
-      return `${product.name}: ${priceText}; size còn hàng: ${formatSizesWithStock(product)}.`;
-    });
-
-    return {
-      intent: 'product_info',
-      reply: lines.join('\n'),
-      products: products.slice(0, MAX_PRODUCTS).map(publicProduct)
-    };
-  }
-
-  async function compareProducts(message) {
-    const ids = extractExplicitIds(message);
-    let products = [];
-
-    if (ids.length >= 2) {
-      const byId = await Promise.all(
-        ids.slice(0, 2).map(id => productSearchService.getProductById(id))
-      );
-
-      if (byId.some(product => !product)) {
-        return {
-          intent: 'compare_products',
-          reply: 'Tôi không tìm thấy đủ các sản phẩm cần so sánh trong danh mục hiện có.',
-          products: []
-        };
-      }
-
-      products = byId;
-    } else {
-      const terms = extractComparisonTerms(message);
-
-      if (terms.length === 2) {
-        const results = await Promise.all(terms.map(keyword =>
-          search({ keyword, limit: 4 })
-        ));
-
-        const unique = new Map(results.flat().map(product => [product.id, product]));
-
-        products = [...unique.values()].slice(0, MAX_PRODUCTS);
-      } else {
-        products = await search({
-          keyword: extractKeyword(message),
-          limit: MAX_PRODUCTS
-        });
-      }
-    }
-
-    if (!products.length) {
-      return {
-        intent: 'compare_products',
-        reply: 'Tôi chưa tìm thấy các sản phẩm cần so sánh. Bạn gửi tên hoặc mã sản phẩm giúp tôi nhé.',
-        products: []
-      };
-    }
-
-    const reply = products.slice(0, MAX_PRODUCTS).map(product =>
-      `${product.name}: ${formatPrice(product.effectivePrice)}; size còn hàng: ${formatSizesWithStock(product)}.`
-    ).join('\n');
-
-    return {
-      intent: 'compare_products',
-      reply,
-      products: products.slice(0, MAX_PRODUCTS).map(publicProduct)
-    };
-  }
-
-  async function totalForExplicitIds(ids, maxBudget) {
     const total = await productSearchService.calculateTotal(
-      ids.map(id => ({ id, quantity: 1 })),
+      resolvedProducts.map(p => ({ id: p.id, quantity: 1 })),
       { maxBudget }
     );
-
-    const products = (await Promise.all(
-      ids.map(id => productSearchService.getProductById(id))
-    )).filter(Boolean);
 
     const budgetText = total.withinBudget
       ? 'Tổng nằm trong ngân sách.'
@@ -660,8 +330,51 @@ function createChatService({
     return {
       intent: 'budget_search',
       reply: `Tổng giá theo dữ liệu cửa hàng là ${formatPrice(total.total)}. ${budgetText}`,
-      products: products.map(publicProduct)
+      products: resolvedProducts.map(publicProduct)
     };
+  }
+
+  async function run(body) {
+    const request = normalizeRequest(body);
+
+    try {
+      if (isClearlyOutOfScope(request.message)) {
+        return {
+          intent: 'out_of_scope',
+          reply: OUT_OF_SCOPE_REPLY,
+          products: []
+        };
+      }
+
+      const explicitIds = extractExplicitIds(request.message);
+      const maxPrice = parseBudget(request.message);
+      if (
+        explicitIds.length >= 2 &&
+        maxPrice !== null &&
+        /\b(tổng|tong|set gồm|set gom|bộ gồm|bo gom)\b/i.test(request.message)
+      ) {
+        return await totalForExplicitIds(explicitIds, maxPrice);
+      }
+
+      const catalog = await loadCatalog();
+
+      const generated = validateGeneratedAdvice(await generateReply({
+        message: request.message,
+        history: request.history,
+        products: catalog,
+        storeInfo
+      }));
+
+      const matchedProducts = hydrateProductsFromCatalog(generated.productIds, catalog);
+
+      return {
+        intent: generated.intent,
+        reply: generated.reply,
+        products: matchedProducts.map(publicProduct)
+      };
+    } catch (error) {
+      throw mapServiceError(error);
+    }
   }
 
   return { run };
@@ -684,7 +397,6 @@ function mapServiceError(error) {
       503
     );
   }
-
   if (code === 'MISSING_API_KEY') {
     return new ChatServiceError(
       'CHAT_UNAVAILABLE',
@@ -692,7 +404,6 @@ function mapServiceError(error) {
       503
     );
   }
-
   if (code === 'QUOTA_EXCEEDED') {
     return new ChatServiceError(
       'CHAT_UPSTREAM_QUOTA',
@@ -700,7 +411,6 @@ function mapServiceError(error) {
       503
     );
   }
-
   if (code === 'TIMEOUT') {
     return new ChatServiceError(
       'CHAT_TIMEOUT',
@@ -708,20 +418,22 @@ function mapServiceError(error) {
       504
     );
   }
-
-  if (code === 'INVALID_RESPONSE' ||
+  if (
+    code === 'INVALID_RESPONSE' ||
     code === 'INVALID_RESPONSE_FORMAT' ||
-    code === 'EMPTY_RESPONSE') {
+    code === 'EMPTY_RESPONSE'
+  ) {
     return new ChatServiceError(
       'CHAT_INVALID_RESPONSE',
       'Dịch vụ tư vấn trả về phản hồi không hợp lệ.',
       502
     );
   }
-
-  if (code === 'UPSTREAM_ERROR' ||
+  if (
+    code === 'UPSTREAM_ERROR' ||
     code === 'CLIENT_INITIALIZATION_FAILED' ||
-    code === 'INVALID_CONFIGURATION') {
+    code === 'INVALID_CONFIGURATION'
+  ) {
     return new ChatServiceError(
       'CHAT_UNAVAILABLE',
       'Dịch vụ tư vấn hiện không khả dụng.',
@@ -740,8 +452,8 @@ module.exports = {
   createChatService,
   ChatServiceError,
   normalizeRequest,
-  classifyIntent,
   parseBudget,
   publicProduct,
-  renderAdvice
+  isClearlyOutOfScope,
+  hydrateProductsFromCatalog
 };

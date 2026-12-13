@@ -4,6 +4,7 @@ const postModel = require('../models/postModel');
 const orderModel = require('../models/orderModel');
 const voucherModel = require('../models/voucherModel');
 const { requireAuthPage, requireAdminPage } = require('../middleware/auth');
+const { retrieveSePayOrder, isSePayConfigured } = require('../sepay-service');
 
 const router = express.Router();
 
@@ -64,26 +65,61 @@ router.get('/cart', (req, res) => {
   });
 });
 
-// VietQR Payment & Mock Bank Simulator
+// SePay PG Return Redirect (verifies server-to-server with SePay API so it also works on localhost)
+router.get('/payment/sepay/return', async (req, res) => {
+  const orderCode = String(req.query.code || '').trim().toUpperCase();
+  const status = String(req.query.status || '').trim().toLowerCase();
+
+  if (!orderCode) {
+    return res.redirect('/track-order');
+  }
+
+  if (status === 'success') {
+    try {
+      const sepayOrder = await retrieveSePayOrder(orderCode);
+      if (sepayOrder && sepayOrder.isPaid) {
+        await orderModel.markOrderPaidByGateway({
+          orderCode: sepayOrder.orderCode || orderCode,
+          amount: sepayOrder.amount,
+          gatewayName: 'SePay',
+        });
+      }
+    } catch {}
+  }
+
+  const safeStatus = ['success', 'cancel', 'error'].includes(status) ? status : 'pending';
+  return res.redirect(`/payment/${encodeURIComponent(orderCode)}?sepay=${safeStatus}`);
+});
+
+// SePay Payment Page
 router.get('/payment/:code', async (req, res, next) => {
   try {
-    const order = await orderModel.getOrderByCode(req.params.code);
+    await orderModel.getOrderPaymentStatus(req.params.code);
+    let order = await orderModel.getOrderByCode(req.params.code);
     if (!order) {
       return res.redirect('/track-order');
     }
 
-    const bankId = process.env.VIETQR_BANK_ID || 'MB';
-    const accountNo = process.env.VIETQR_ACCOUNT_NO || '0369888999';
-    const accountName = process.env.VIETQR_ACCOUNT_NAME || 'DEP VA THOM BOUTIQUE';
-    const qrUrl = `https://img.vietqr.io/image/${encodeURIComponent(bankId)}-${encodeURIComponent(accountNo)}-compact2.png?amount=${order.total}&addInfo=${encodeURIComponent(order.code)}&accountName=${encodeURIComponent(accountName)}`;
+    if (order.paymentMethod === 'SEPAY' && order.paymentStatus === 'PENDING') {
+      try {
+        const sepayOrder = await retrieveSePayOrder(order.code);
+        if (sepayOrder && sepayOrder.isPaid) {
+          const updated = await orderModel.markOrderPaidByGateway({
+            orderCode: sepayOrder.orderCode || order.code,
+            amount: sepayOrder.amount,
+            gatewayName: 'SePay',
+          });
+          order = updated.order;
+        }
+      } catch {}
+    }
 
     res.render('payment', {
       pageTitle: `Thanh Toán Đơn Hàng #${order.code}`,
       activeNav: 'cart',
       order,
-      bankInfo: { bankId, accountNo, accountName },
-      qrUrl,
-      webhookApiKey: process.env.WEBHOOK_API_KEY || 'dvt-webhook-secret-2026',
+      sepayState: String(req.query.sepay || ''),
+      sepayConfigured: isSePayConfigured(),
     });
   } catch (err) {
     next(err);

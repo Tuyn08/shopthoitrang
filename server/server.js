@@ -4,7 +4,7 @@ const session = require('express-session');
 const path = require('path');
 
 const productModel = require('./models/productModel');
-const { mountChatApi } = require('./chat-route');
+const { mountChatApi, isChatEnabled } = require('./chat-route');
 const { createChatService } = require('./chat-service');
 const { createChatProductAdapter } = require('./chat-product-adapter');
 
@@ -62,6 +62,7 @@ app.use((req, res, next) => {
     currentYear: new Date().getFullYear(),
   };
   res.locals.formatVnd = (amount) => `${new Intl.NumberFormat('vi-VN').format(Number(amount) || 0)} đ`;
+  res.locals.chatEnabled = isChatEnabled();
   next();
 });
 app.use(attachUser);

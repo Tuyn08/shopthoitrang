@@ -1,6 +1,14 @@
 export const MAX_CHAT_MESSAGE_LENGTH = 2000;
 export const MAX_CHAT_PRODUCTS = 8;
 
+const MAX_HISTORY_MESSAGES = 10;
+const MAX_HISTORY_MESSAGE_LENGTH = 1000;
+const MAX_HISTORY_TOTAL_LENGTH = 4500;
+const MAX_IMAGE_URL_LENGTH = 2000;
+const MAX_DATA_IMAGE_LENGTH = 250000;
+const SAFE_DATA_IMAGE_RE = /^data:image\/(?:jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i;
+const SESSION_STORAGE_KEY = 'dvt_chat_session_v1';
+
 const VALID_INTENTS = new Set([
   'product_search',
   'outfit_advice',
@@ -8,13 +16,16 @@ const VALID_INTENTS = new Set([
   'product_info',
   'compare_products',
   'style_advice',
+  'size_advice',
+  'store_faq',
   'out_of_scope',
   'insufficient_info'
 ]);
 
-const INITIAL_MESSAGE = 'Xin chào! Tôi có thể giúp bạn tìm sản phẩm và gợi ý phối đồ từ danh mục của cửa hàng.';
-const PRODUCTS_REPLY = 'Đây là những sản phẩm phù hợp từ danh mục cửa hàng. Giá và size khả dụng được hiển thị trong từng thẻ.';
-const SENSITIVE_MESSAGE = 'Vui lòng không gửi mật khẩu, thông tin tài khoản, đơn hàng hoặc dữ liệu cá nhân. Hãy thử lại chỉ với tiêu chí thời trang.';
+const INITIAL_MESSAGE =
+  'Xin chào! Mình là trợ lý thời trang Đẹp & Thơm Boutique. Bạn cần tìm đồ, tư vấn phối đồ, chọn size hay hỏi về phí ship cứ nhắn tự nhiên nhé!';
+const SENSITIVE_MESSAGE =
+  'Vui lòng không gửi mật khẩu, email, số điện thoại cá nhân, số thẻ hay mã đơn hàng. Bạn hãy hỏi chỉ với nhu cầu thời trang hoặc thông tin cửa hàng nhé.';
 
 export class ChatWidgetError extends Error {
   constructor(code, message, status = 0) {
@@ -43,6 +54,16 @@ function isTextArray(value, maxLength, maxItems) {
     value.every(item => typeof item === 'string' && item.length > 0 && item.length <= maxLength);
 }
 
+function isImageArray(value, maxItems) {
+  return Array.isArray(value) &&
+    value.length <= maxItems &&
+    value.every(item => {
+      if (typeof item !== 'string' || !item.length) return false;
+      if (SAFE_DATA_IMAGE_RE.test(item)) return item.length <= MAX_DATA_IMAGE_LENGTH;
+      return item.length <= MAX_IMAGE_URL_LENGTH;
+    });
+}
+
 function validateProduct(product) {
   if (!isPlainObject(product) ||
     typeof product.id !== 'string' ||
@@ -58,7 +79,7 @@ function validateProduct(product) {
     !Number.isSafeInteger(product.effectivePrice) ||
     product.effectivePrice < 0 ||
     product.effectivePrice > product.price ||
-    !isTextArray(product.images, 1000, 3) ||
+    !isImageArray(product.images, 3) ||
     !isTextArray(product.sizes, 30, 20) ||
     !isTextArray(product.availableSizes, 30, 20)) {
     throw new ChatWidgetError('INVALID_RESPONSE', 'Chat API returned an invalid product.');
@@ -81,6 +102,7 @@ export function validateChatResponse(response) {
     response.success !== true ||
     !VALID_INTENTS.has(response.intent) ||
     typeof response.reply !== 'string' ||
+    !response.reply.trim() ||
     response.reply.length > 4000 ||
     !Array.isArray(response.products) ||
     response.products.length > MAX_CHAT_PRODUCTS ||
@@ -96,15 +118,18 @@ export function validateChatResponse(response) {
 }
 
 export function containsSensitiveInformation(message) {
-  return /(?:^|[^\p{L}\p{N}])(?:mật khẩu|mat khau|password|tài khoản|tai khoan|account|đơn hàng|don hang|mã đơn|ma don|order|địa chỉ|dia chi|số điện thoại|so dien thoai|tôi tên|toi ten)(?=$|[^\p{L}\p{N}])/iu
-    .test(message) ||
-    /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(message) ||
+  return /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i.test(message) ||
     /(?<!\d)(?:\+?84|0)(?:[\s().-]*\d){8,10}(?!\d)/.test(message) ||
-    /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/.test(message);
+    /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/.test(message) ||
+    /\bDVT\d{6}\b/i.test(message) ||
+    /(?:^|[^\p{L}\p{N}])(?:mật khẩu|mat khau|password|mã otp|ma otp|mã pin|ma pin|tôi tên|toi ten|địa chỉ nhà tôi|dia chi nha toi|số điện thoại của tôi|so dien thoai cua toi|tài khoản của tôi|tai khoan cua toi)(?=$|[^\p{L}\p{N}])/iu
+      .test(message) ||
+    /(?:đơn hàng|don hang|mã đơn|ma don|order)\s*(?:số|so)?\s*[#:]/iu.test(message);
 }
 
 export function safeImageUrl(value, baseUrl = globalThis.location?.href || 'http://localhost/') {
   if (typeof value !== 'string' || !value.trim() || value.includes('\\')) return '';
+  if (SAFE_DATA_IMAGE_RE.test(value) && value.length <= MAX_DATA_IMAGE_LENGTH) return value;
   if (value.startsWith('/') && !value.startsWith('//')) return value;
 
   try {
@@ -122,13 +147,46 @@ export function safeImageUrl(value, baseUrl = globalThis.location?.href || 'http
   return '';
 }
 
-export async function postChatMessage(message, fetchImpl = globalThis.fetch) {
+export function buildHistoryPayload(messages) {
+  if (!Array.isArray(messages)) return [];
+  const candidates = messages
+    .filter(m => !m.isGreeting && (m.role === 'user' || m.role === 'assistant') && typeof m.text === 'string' && m.text.trim())
+    .slice(-MAX_HISTORY_MESSAGES)
+    .map(m => ({
+      role: m.role,
+      content: m.text.trim().slice(0, MAX_HISTORY_MESSAGE_LENGTH)
+    }));
+
+  const selected = [];
+  let total = 0;
+  for (let i = candidates.length - 1; i >= 0; i -= 1) {
+    const entry = candidates[i];
+    if (total + entry.content.length > MAX_HISTORY_TOTAL_LENGTH) break;
+    selected.unshift(entry);
+    total += entry.content.length;
+  }
+  return selected;
+}
+
+export async function postChatMessage(message, optionsOrFetch = globalThis.fetch) {
+  let fetchImpl = globalThis.fetch;
+  let history = [];
+
+  if (typeof optionsOrFetch === 'function') {
+    fetchImpl = optionsOrFetch;
+  } else if (isPlainObject(optionsOrFetch)) {
+    if (typeof optionsOrFetch.fetchImpl === 'function') fetchImpl = optionsOrFetch.fetchImpl;
+    if (Array.isArray(optionsOrFetch.history)) history = optionsOrFetch.history;
+  }
+
+  const payload = history.length ? { message, history } : { message };
+
   let response;
   try {
     response = await fetchImpl('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message })
+      body: JSON.stringify(payload)
     });
   } catch {
     throw new ChatWidgetError('NETWORK_ERROR', 'Could not reach the Chat API.');
@@ -170,16 +228,74 @@ function friendlyError(error) {
   return 'Chưa thể xử lý yêu cầu. Vui lòng thử lại.';
 }
 
-export function createChatWidgetController({ requestChat, onChange = () => {} }) {
+function createInitialMessages() {
+  return [{ role: 'assistant', text: INITIAL_MESSAGE, isGreeting: true }];
+}
+
+function loadStoredSession(storage) {
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!isPlainObject(parsed) || !Array.isArray(parsed.messages) || !parsed.messages.length) {
+      return null;
+    }
+    const messages = parsed.messages
+      .filter(m => isPlainObject(m) && ['user', 'assistant'].includes(m.role) && typeof m.text === 'string' && m.text.trim())
+      .slice(-30)
+      .map(m => ({
+        role: m.role,
+        text: m.text,
+        ...(m.isGreeting ? { isGreeting: true } : {}),
+        ...(Array.isArray(m.products) ? { products: m.products.map(validateProduct) } : {})
+      }));
+    if (!messages.length) return null;
+    return {
+      open: Boolean(parsed.open),
+      userSent: Boolean(parsed.userSent),
+      messages
+    };
+  } catch {
+    return null;
+  }
+}
+
+function saveStoredSession(storage, state) {
+  if (!storage) return;
+  try {
+    const persistableMessages = state.messages
+      .filter(m => m.role === 'user' || m.role === 'assistant')
+      .slice(-30)
+      .map(m => ({
+        role: m.role,
+        text: m.text,
+        ...(m.isGreeting ? { isGreeting: true } : {}),
+        ...(Array.isArray(m.products) ? { products: m.products } : {})
+      }));
+    storage.setItem(SESSION_STORAGE_KEY, JSON.stringify({
+      open: state.open,
+      userSent: state.userSent,
+      messages: persistableMessages
+    }));
+  } catch {}
+}
+
+export function createChatWidgetController({
+  requestChat,
+  onChange = () => {},
+  storage = null
+}) {
   if (typeof requestChat !== 'function' || typeof onChange !== 'function') {
     throw new TypeError('requestChat and onChange must be functions');
   }
 
+  const restored = loadStoredSession(storage);
   const state = {
-    open: false,
+    open: restored ? restored.open : false,
     sending: false,
-    userSent: false,
-    messages: [{ role: 'assistant', text: INITIAL_MESSAGE }],
+    userSent: restored ? restored.userSent : false,
+    messages: restored ? restored.messages : createInitialMessages(),
     lastFailedMessage: null
   };
 
@@ -196,6 +312,7 @@ export function createChatWidgetController({ requestChat, onChange = () => {} })
   }
 
   function publish() {
+    saveStoredSession(storage, state);
     onChange(snapshot());
   }
 
@@ -208,6 +325,10 @@ export function createChatWidgetController({ requestChat, onChange = () => {} })
     if (state.sending) return false;
     const message = typeof rawMessage === 'string' ? rawMessage.trim() : '';
     if (!isRetry && !message) return false;
+
+    const historyBeforeMessage = buildHistoryPayload(
+      isRetry ? state.messages.slice(0, -2) : state.messages
+    );
 
     if (!isRetry) {
       append({ role: 'user', text: message });
@@ -233,12 +354,10 @@ export function createChatWidgetController({ requestChat, onChange = () => {} })
     publish();
 
     try {
-      const result = validateChatResponse(await requestChat(message));
-      const useDeterministicReply = result.intent === 'product_info' ||
-        result.intent === 'compare_products';
+      const result = validateChatResponse(await requestChat(message, historyBeforeMessage));
       append({
         role: 'assistant',
-        text: result.products.length && !useDeterministicReply ? PRODUCTS_REPLY : result.reply,
+        text: result.reply,
         products: result.products
       });
       return true;
@@ -268,6 +387,13 @@ export function createChatWidgetController({ requestChat, onChange = () => {} })
     close() {
       if (!state.open) return;
       state.open = false;
+      publish();
+    },
+    reset() {
+      if (state.sending) return;
+      state.userSent = false;
+      state.lastFailedMessage = null;
+      state.messages = createInitialMessages();
       publish();
     },
     submit,
@@ -368,9 +494,18 @@ function requiredElement(root, selector) {
   return element;
 }
 
+function safeSessionStorage() {
+  try {
+    return globalThis.sessionStorage || null;
+  } catch {
+    return null;
+  }
+}
+
 export function mountChatWidget({
   documentRef = document,
   fetchImpl = globalThis.fetch,
+  storage = safeSessionStorage(),
   onOpenProduct = (productId, locationRef = globalThis.location) => {
     if (typeof productId !== 'string' || !productId.trim() || productId.length > 100) return;
     if (locationRef && typeof locationRef.assign === 'function') {
@@ -386,6 +521,7 @@ export function mountChatWidget({
   const launcher = requiredElement(root, '[data-chat-launcher]');
   const panel = requiredElement(root, '[data-chat-panel]');
   const closeButton = requiredElement(root, '[data-chat-close]');
+  const resetButton = root.querySelector('[data-chat-reset]');
   const messageList = requiredElement(root, '[data-chat-messages]');
   const loading = requiredElement(root, '[data-chat-loading]');
   const suggestions = requiredElement(root, '[data-chat-suggestions]');
@@ -398,30 +534,35 @@ export function mountChatWidget({
     throw new TypeError('Chat widget dependencies are invalid');
   }
 
-  const controller = createChatWidgetController({
-    requestChat: message => postChatMessage(message, fetchImpl),
-    onChange(state) {
-      root.hidden = false;
-      root.classList.toggle('is-open', state.open);
-      launcher.setAttribute('aria-expanded', String(state.open));
-      panel.hidden = !state.open;
-      loading.hidden = !state.sending;
-      suggestions.hidden = state.userSent;
-      input.disabled = state.sending;
-      sendButton.disabled = state.sending;
-      for (const button of suggestionButtons) button.disabled = state.sending;
+  function render(state) {
+    root.hidden = false;
+    root.classList.toggle('is-open', state.open);
+    launcher.setAttribute('aria-expanded', String(state.open));
+    panel.hidden = !state.open;
+    loading.hidden = !state.sending;
+    suggestions.hidden = state.userSent;
+    input.disabled = state.sending;
+    sendButton.disabled = state.sending;
+    if (resetButton) resetButton.disabled = state.sending;
+    for (const button of suggestionButtons) button.disabled = state.sending;
 
-      messageList.replaceChildren(...state.messages.map(message =>
-        createChatMessageElement(documentRef, message, {
-          onRetry: () => controller.retryLast(),
-          onOpenProduct
-        })
-      ));
-      messageList.scrollTop = messageList.scrollHeight;
-    }
+    messageList.replaceChildren(...state.messages.map(message =>
+      createChatMessageElement(documentRef, message, {
+        onRetry: () => controller.retryLast(),
+        onOpenProduct
+      })
+    ));
+    messageList.scrollTop = messageList.scrollHeight;
+  }
+
+  const controller = createChatWidgetController({
+    storage,
+    requestChat: (message, history) => postChatMessage(message, { history, fetchImpl }),
+    onChange: render
   });
+
   root.dataset.chatMounted = 'true';
-  root.hidden = false;
+  render(controller.getState());
 
   const sendCurrentMessage = () => {
     const message = input.value;
@@ -438,6 +579,12 @@ export function mountChatWidget({
     controller.close();
     launcher.focus();
   });
+  if (resetButton) {
+    resetButton.addEventListener('click', () => {
+      controller.reset();
+      input.focus();
+    });
+  }
   form.addEventListener('submit', event => {
     event.preventDefault();
     sendCurrentMessage();
@@ -458,6 +605,5 @@ export function mountChatWidget({
     });
   }
 
-  controller.close();
   return controller;
 }

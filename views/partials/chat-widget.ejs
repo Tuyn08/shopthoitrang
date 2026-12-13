@@ -27,9 +27,16 @@
           <h2 id="fashion-chat-title">Trợ lý thời trang</h2>
           <p class="chat-status"><span aria-hidden="true"></span> Trực tuyến &middot; Sẵn sàng</p>
         </div>
-        <button class="chat-close" type="button" data-chat-close aria-label="Đóng chatbot">
-          <span aria-hidden="true">&times;</span>
-        </button>
+        <div class="chat-header-actions">
+          <button class="chat-reset" type="button" data-chat-reset aria-label="Cuộc trò chuyện mới" title="Cuộc trò chuyện mới">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>
+            </svg>
+          </button>
+          <button class="chat-close" type="button" data-chat-close aria-label="Đóng chatbot">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
       </header>
 
       <div
@@ -45,10 +52,10 @@
 
       <div class="chat-suggestions" data-chat-suggestions>
         <p>Bạn có thể hỏi:</p>
-        <button type="button" data-chat-suggestion="Tôi muốn tìm đầm linen.">Tôi muốn tìm đầm linen.</button>
-        <button type="button" data-chat-suggestion="Tư vấn phối đồ đi chơi.">Tư vấn phối đồ đi chơi.</button>
-        <button type="button" data-chat-suggestion="Tìm sản phẩm dưới 500.000đ.">Tìm sản phẩm dưới 500.000đ.</button>
+        <button type="button" data-chat-suggestion="Tôi muốn mua váy linen đi chơi.">Tôi muốn mua váy linen đi chơi.</button>
+        <button type="button" data-chat-suggestion="Cao 1m60 nặng 52kg mặc size nào, gợi ý đầm dưới 700k.">Cao 1m60 nặng 52kg mặc size nào, gợi ý đầm dưới 700k.</button>
         <button type="button" data-chat-suggestion="So sánh đầm suông và đầm maxi.">So sánh đầm suông và đầm maxi.</button>
+        <button type="button" data-chat-suggestion="Đồ nào đang sale? Phí ship tính thế nào?">Đồ nào đang sale? Phí ship tính thế nào?</button>
       </div>
 
       <form class="chat-composer" data-chat-form>
@@ -67,7 +74,7 @@
         </button>
       </form>
       <p class="chat-privacy-note" id="fashion-chat-privacy">
-        Không nhập mật khẩu, thông tin tài khoản, đơn hàng hoặc dữ liệu cá nhân.
+        Không nhập mật khẩu, email, SĐT cá nhân hoặc mã đơn hàng.
       </p>
     </section>
   </div>

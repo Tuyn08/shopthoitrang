@@ -94,9 +94,9 @@
               <div class="shipping-option-card active" data-ship-type="standard">
                 <div>
                   <strong style="display: block; font-size: 0.95rem;">Giao hàng tiêu chuẩn</strong>
-                  <span style="font-size: 0.8rem; color: var(--dark-light);">2-4 ngày (Miễn phí cho đơn từ 500.000 đ)</span>
+                  <span style="font-size: 0.8rem; color: var(--dark-light);">2-4 ngày (Miễn phí vận chuyển toàn quốc)</span>
                 </div>
-                <span style="font-weight: 700; color: var(--success);" id="label-standard-ship">25.000 đ</span>
+                <span style="font-weight: 700; color: var(--success);" id="label-standard-ship">MIỄN PHÍ</span>
               </div>
               <div class="shipping-option-card" data-ship-type="express">
                 <div>
@@ -126,21 +126,14 @@
               <p style="font-size: 0.8rem; color: var(--dark-light);">Bạn sẽ thanh toán bằng tiền mặt cho shipper khi đơn hàng được giao đến địa chỉ của bạn.</p>
             </div>
 
-            <div class="payment-method-card" data-pay-method="BANK">
+            <div class="payment-method-card" data-pay-method="SEPAY">
               <div class="payment-method-card-header">
-                <span>Chuyển khoản ngân hàng (QR Code)</span>
-                <input type="radio" name="payment_method" value="BANK">
+                <span>Thanh toán VietQR qua cổng SePay (Quét App Ngân hàng / MoMo)</span>
+                <input type="radio" name="payment_method" value="SEPAY">
               </div>
-              <p style="font-size: 0.8rem; color: var(--dark-light);">Chuyển khoản nhanh 24/7 bằng quét mã QR trực tiếp qua các ứng dụng ngân hàng.</p>
-              <div class="qr-code-area" id="checkout-bank-qr-area">
-                <img src="" id="checkout-qr-img" class="qr-image" alt="Mã QR chuyển khoản ngân hàng">
-                <div style="background-color: var(--white); padding: 12px; border-radius: var(--radius-md); font-size: 0.8rem; border: 1.5px dashed var(--accent); margin-top: 8px;">
-                  <p>Ngân hàng: <strong>Vietcombank</strong></p>
-                  <p>Số tài khoản: <strong>0123456789</strong></p>
-                  <p>Chủ tài khoản: <strong>DEP VA THOM BOUTIQUE</strong></p>
-                  <p>Nội dung CK: <strong id="checkout-qr-memo">DVTxxxxxx</strong></p>
-                </div>
-              </div>
+              <p style="font-size: 0.8rem; color: var(--dark-light);">
+                Chuyển sang cổng thanh toán SePay để quét mã VietQR thật bằng bất kỳ App Ngân hàng hoặc Ví MoMo nào. Đơn hàng tự động xác nhận sau 2–3 giây.
+              </p>
             </div>
           </div>
 

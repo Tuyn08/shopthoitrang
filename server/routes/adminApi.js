@@ -21,13 +21,15 @@ router.get('/stats', async (req, res, next) => {
       productModel.getBestSellers(5),
     ]);
 
-    const activeOrders = orders.filter((o) => o.status !== 'Đã hủy');
+    const activeOrders = orders.filter((o) => !String(o.status || '').includes('Đã hủy') && o.status !== 'Chờ thanh toán');
+    const pendingOrders = orders.filter((o) => ['Chờ thanh toán', 'Đang xử lý', 'Đã thanh toán'].includes(o.status)).length;
     const revenue = activeOrders.reduce((sum, o) => sum + (o.total || 0), 0);
 
     res.json({
       success: true,
       revenue,
       totalOrders: orders.length,
+      pendingOrders,
       totalProducts,
       totalCustomers,
       bestSellers,
@@ -108,6 +110,8 @@ router.get('/orders', async (req, res, next) => {
     const result = await orderModel.listOrders({
       page: req.query.page || 1,
       limit: req.query.limit || 8,
+      search: req.query.search || '',
+      status: req.query.status || 'ALL',
     });
     res.json({ success: true, ...result });
   } catch (err) {

@@ -42,11 +42,11 @@
 
           <% orders.forEach((order) => { %>
             <%
-              const isCancelled = order.status === 'Đã hủy';
+              const isCancelled = order.status && order.status.includes('Đã hủy');
               const stepIdx = order.status === 'Đã hoàn thành' ? 3 : (order.status === 'Đang giao hàng' ? 2 : 1);
               let badgeClass = 'badge-warning';
-              if (order.status === 'Đã hoàn thành') badgeClass = 'badge-success';
-              else if (order.status === 'Đã hủy') badgeClass = 'badge-error';
+              if (order.status === 'Đã hoàn thành' || order.status === 'Đã thanh toán') badgeClass = 'badge-success';
+              else if (isCancelled) badgeClass = 'badge-error';
               else if (order.status === 'Đang giao hàng') badgeClass = 'badge-primary';
             %>
             <div class="track-order-card">
@@ -54,7 +54,7 @@
                 <div>
                   <span style="font-size: 0.8rem; color: var(--dark-light);">MÃ ĐƠN HÀNG</span>
                   <h4 style="font-family: var(--font-title); font-size: 1.3rem; color: var(--dark);">#<%= order.code %></h4>
-                  <span style="font-size: 0.8rem; color: var(--dark-light);">Ngày đặt: <%= order.date %> &bull; Thanh toán: <%= order.paymentMethod === 'BANK' ? 'Chuyển khoản QR' : 'COD' %></span>
+                  <span style="font-size: 0.8rem; color: var(--dark-light);">Ngày đặt: <%= order.date %> &bull; Thanh toán: <%= order.paymentMethod === 'SEPAY' ? 'SePay VietQR' : 'COD' %></span>
                 </div>
                 <div style="text-align: right;">
                   <span class="badge <%= badgeClass %>" style="font-size: 0.8rem; padding: 6px 12px;"><%= order.status %></span>
@@ -117,15 +117,20 @@
                 </div>
               </div>
 
-              <% if (order.status === 'Đang xử lý') { %>
-                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end;">
-                  <button
-                    type="button"
-                    class="btn btn-outline btn-sm btn-guest-cancel-order"
-                    data-code="<%= order.code %>"
-                    data-contact="<%= queryContact %>"
-                    style="color: var(--error); border-color: var(--error);"
-                  >Hủy Đơn Hàng</button>
+              <% if (order.status === 'Đang xử lý' || order.paymentStatus === 'PENDING') { %>
+                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px;">
+                  <% if (order.paymentStatus === 'PENDING' && order.paymentMethod === 'SEPAY') { %>
+                    <a href="/payment/<%= encodeURIComponent(order.code) %>" class="btn btn-primary btn-sm">Tiếp Tục Thanh Toán</a>
+                  <% } %>
+                  <% if (order.status === 'Đang xử lý') { %>
+                    <button
+                      type="button"
+                      class="btn btn-outline btn-sm btn-guest-cancel-order"
+                      data-code="<%= order.code %>"
+                      data-contact="<%= queryContact %>"
+                      style="color: var(--error); border-color: var(--error);"
+                    >Hủy Đơn Hàng</button>
+                  <% } %>
                 </div>
               <% } %>
             </div>

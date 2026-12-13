@@ -2,6 +2,7 @@
 
 const PAGE_SIZE = 50;
 const MAX_LIMIT = 20;
+const MAX_CATALOG_LIMIT = 200;
 const MAX_PRICE = 2147483647;
 const MAX_KEYWORD_LENGTH = 120;
 const MAX_CATEGORY_LENGTH = 100;
@@ -10,12 +11,26 @@ const MAX_ID_LENGTH = 100;
 const MAX_ITEMS_PER_TOTAL = 20;
 const MAX_QUANTITY = 99;
 
+const SYNONYM_GROUPS = Object.freeze([
+  ['vay', 'dam', 'dress'],
+  ['short', 'dui'],
+  ['pijama', 'sleep'],
+  ['tui', 'tote']
+]);
+
 function foldVietnamese(value) {
-  return value
+  return String(value ?? '')
     .normalize('NFD')
     .replace(/\p{M}/gu, '')
     .replace(/[đĐ]/g, 'd')
     .toLocaleLowerCase('vi');
+}
+
+function expandToken(token) {
+  for (const group of SYNONYM_GROUPS) {
+    if (group.includes(token)) return group;
+  }
+  return [token];
 }
 
 class ChatProductAdapterError extends Error {
@@ -134,12 +149,9 @@ function normalizeProduct(row) {
       ? null
       : normalizePrice(rawSalePrice, 'sale price');
 
-  const isSale = row.isSale === true || row.is_sale === true;
-
-  const effectivePrice =
-    isSale && salePrice !== null && salePrice < price
-      ? salePrice
-      : price;
+  const isSaleFlag = row.isSale === true || row.is_sale === true;
+  const isSale = Boolean(isSaleFlag && salePrice !== null && salePrice < price);
+  const effectivePrice = isSale ? salePrice : price;
 
   const stock = normalizeStock(row.stock);
 
@@ -148,11 +160,13 @@ function normalizeProduct(row) {
     .map(([size]) => size)
     .sort((a, b) => a.localeCompare(b));
 
+  const sales = Number.isSafeInteger(row.sales) && row.sales >= 0 ? row.sales : 0;
+
   return {
     id,
     name,
-    sku: typeof row.sku === 'string' ? row.sku : '',
-    category: typeof row.category === 'string' ? row.category : '',
+    sku: typeof row.sku === 'string' ? row.sku.trim() : '',
+    category: typeof row.category === 'string' ? row.category.trim() : '',
     desc:
       typeof row.desc === 'string'
         ? row.desc
@@ -160,7 +174,9 @@ function normalizeProduct(row) {
           ? row.desc_text
           : '',
     price,
+    isSale,
     effectivePrice,
+    sales,
     images: normalizeArray(row.images),
     sizes: normalizeArray(row.sizes),
     availableSizes,
@@ -174,7 +190,9 @@ function normalizeSearchCriteria(criteria = {}) {
   const allowed = new Set([
     'keyword',
     'category',
+    'minPrice',
     'maxPrice',
+    'onlySale',
     'size',
     'sort',
     'limit'
@@ -204,56 +222,40 @@ function normalizeSearchCriteria(criteria = {}) {
     return result || null;
   }
 
-  const keyword = optionalText(
-    criteria.keyword,
-    'keyword',
-    MAX_KEYWORD_LENGTH
-  );
+  const keyword = optionalText(criteria.keyword, 'keyword', MAX_KEYWORD_LENGTH);
+  const category = optionalText(criteria.category, 'category', MAX_CATEGORY_LENGTH);
+  const size = optionalText(criteria.size, 'size', MAX_SIZE_LENGTH);
 
-  const category = optionalText(
-    criteria.category,
-    'category',
-    MAX_CATEGORY_LENGTH
-  );
+  const sort = criteria.sort === undefined ? 'newest' : criteria.sort;
 
-  const size = optionalText(
-    criteria.size,
-    'size',
-    MAX_SIZE_LENGTH
-  );
-
-  const sort = criteria.sort === undefined
-    ? 'newest'
-    : criteria.sort;
-
-  if (!['newest', 'price_asc', 'price_desc'].includes(sort)) {
+  if (!['newest', 'price_asc', 'price_desc', 'sales_desc'].includes(sort)) {
     fail('INVALID_SORT', 'Invalid product sort order');
   }
 
-  const requestedLimit = criteria.limit === undefined
-    ? 8
-    : criteria.limit;
+  const requestedLimit = criteria.limit === undefined ? 8 : criteria.limit;
 
-  if (
-    !Number.isSafeInteger(requestedLimit) ||
-    requestedLimit < 1
-  ) {
+  if (!Number.isSafeInteger(requestedLimit) || requestedLimit < 1) {
     fail('INVALID_INPUT', 'limit must be a positive integer');
   }
 
-  let maxPrice = null;
+  const minPrice =
+    criteria.minPrice !== undefined && criteria.minPrice !== null
+      ? normalizePrice(criteria.minPrice, 'minPrice')
+      : null;
 
-  if (
-    criteria.maxPrice !== undefined &&
-    criteria.maxPrice !== null
-  ) {
-    maxPrice = normalizePrice(criteria.maxPrice, 'maxPrice');
-  }
+  const maxPrice =
+    criteria.maxPrice !== undefined && criteria.maxPrice !== null
+      ? normalizePrice(criteria.maxPrice, 'maxPrice')
+      : null;
+
+  const onlySale = criteria.onlySale === true;
 
   return {
     keyword: keyword ? foldVietnamese(keyword) : null,
     category,
+    minPrice,
     maxPrice,
+    onlySale,
     size: size ? size.toUpperCase() : null,
     sort,
     limit: Math.min(requestedLimit, MAX_LIMIT)
@@ -274,15 +276,32 @@ function normalizeId(value) {
   return id;
 }
 
+function scoreProductForTokens(product, tokens) {
+  const primaryText = foldVietnamese([product.name, product.sku, product.category].join(' '));
+  const descText = foldVietnamese(product.desc);
+  let score = 0;
+
+  for (const token of tokens) {
+    const variants = expandToken(token);
+    if (variants.some(v => primaryText.includes(v))) {
+      score += 3;
+    } else if (variants.some(v => descText.includes(v))) {
+      score += 1;
+    } else {
+      return 0;
+    }
+  }
+
+  return score;
+}
+
 function createChatProductAdapter({ productModel = require('./models/productModel') } = {}) {
   if (
     !productModel ||
     typeof productModel.listProducts !== 'function' ||
     typeof productModel.getProductById !== 'function'
   ) {
-    throw new TypeError(
-      'productModel must provide listProducts and getProductById'
-    );
+    throw new TypeError('productModel must provide listProducts and getProductById');
   }
 
   async function callModel(fn) {
@@ -296,6 +315,7 @@ function createChatProductAdapter({ productModel = require('./models/productMode
     }
   }
 
+  // ponytail: full catalog scan via paginated listProducts (fine up to a few hundred items; add SQL filtering / short TTL cache if catalog grows > 500)
   async function getAllProducts() {
     const all = [];
     let page = 1;
@@ -316,10 +336,7 @@ function createChatProductAdapter({ productModel = require('./models/productMode
         !Number.isSafeInteger(result.total) ||
         result.total < 0
       ) {
-        fail(
-          'INVALID_QUERY_RESULT',
-          'Database returned an invalid product page'
-        );
+        fail('INVALID_QUERY_RESULT', 'Database returned an invalid product page');
       }
 
       if (expectedTotal === null) {
@@ -331,10 +348,7 @@ function createChatProductAdapter({ productModel = require('./models/productMode
         result.products.length > PAGE_SIZE ||
         (result.products.length === 0 && all.length < expectedTotal)
       ) {
-        fail(
-          'INVALID_QUERY_RESULT',
-          'Product pagination returned inconsistent data'
-        );
+        fail('INVALID_QUERY_RESULT', 'Product pagination returned inconsistent data');
       }
 
       all.push(...result.products);
@@ -347,10 +361,7 @@ function createChatProductAdapter({ productModel = require('./models/productMode
         result.products.length === 0 ||
         (Number.isSafeInteger(result.totalPages) && page >= result.totalPages)
       ) {
-        fail(
-          'INVALID_QUERY_RESULT',
-          'Product pagination ended before returning all products'
-        );
+        fail('INVALID_QUERY_RESULT', 'Product pagination ended before returning all products');
       }
 
       page += 1;
@@ -359,65 +370,73 @@ function createChatProductAdapter({ productModel = require('./models/productMode
     return all;
   }
 
+  async function listCatalog({ limit = 50 } = {}) {
+    if (!Number.isSafeInteger(limit) || limit < 1) {
+      fail('INVALID_INPUT', 'limit must be a positive integer');
+    }
+    const rows = await getAllProducts();
+    return rows.slice(0, Math.min(limit, MAX_CATALOG_LIMIT)).map(normalizeProduct);
+  }
+
   async function searchProducts(criteria = {}) {
     const normalized = normalizeSearchCriteria(criteria);
     const rows = await getAllProducts();
 
-    let products = rows.map(normalizeProduct);
+    let scored = rows.map(row => ({ product: normalizeProduct(row), score: 0 }));
 
     if (normalized.keyword) {
-      products = products.filter(product => {
-        const searchable = foldVietnamese([
-          product.name,
-          product.sku,
-          product.category,
-          product.desc
-        ].join(' '));
-
-        const keywords = normalized.keyword
-          .split(/\s+/)
-          .filter(Boolean);
-
-        return keywords.every(keyword =>
-          searchable.includes(keyword)
-        );
-      });
+      const tokens = normalized.keyword.split(/\s+/).filter(Boolean);
+      scored = scored
+        .map(entry => ({
+          product: entry.product,
+          score: scoreProductForTokens(entry.product, tokens)
+        }))
+        .filter(entry => entry.score > 0);
     }
+
     if (normalized.category) {
       const category = foldVietnamese(normalized.category);
+      scored = scored.filter(({ product }) => foldVietnamese(product.category) === category);
+    }
 
-      products = products.filter(product =>
-        foldVietnamese(product.category) === category
-      );
+    if (normalized.minPrice !== null) {
+      scored = scored.filter(({ product }) => product.effectivePrice >= normalized.minPrice);
     }
 
     if (normalized.maxPrice !== null) {
-      products = products.filter(product =>
-        product.effectivePrice <= normalized.maxPrice
-      );
+      scored = scored.filter(({ product }) => product.effectivePrice <= normalized.maxPrice);
+    }
+
+    if (normalized.onlySale) {
+      scored = scored.filter(({ product }) => product.isSale);
     }
 
     if (normalized.size) {
-      products = products.filter(product =>
-        product.availableSizes.some(size =>
-          size.toUpperCase() === normalized.size
-        )
+      scored = scored.filter(({ product }) =>
+        product.availableSizes.some(size => size.toUpperCase() === normalized.size)
       );
     }
 
     if (normalized.sort === 'price_asc') {
-      products.sort((a, b) =>
-        a.effectivePrice - b.effectivePrice ||
-        a.id.localeCompare(b.id)
+      scored.sort((a, b) =>
+        a.product.effectivePrice - b.product.effectivePrice ||
+        a.product.id.localeCompare(b.product.id)
       );
     } else if (normalized.sort === 'price_desc') {
-      products.sort((a, b) =>
-        b.effectivePrice - a.effectivePrice ||
-        a.id.localeCompare(b.id)
+      scored.sort((a, b) =>
+        b.product.effectivePrice - a.product.effectivePrice ||
+        a.product.id.localeCompare(b.product.id)
       );
+    } else if (normalized.sort === 'sales_desc') {
+      scored.sort((a, b) =>
+        b.product.sales - a.product.sales ||
+        a.product.id.localeCompare(b.product.id)
+      );
+    } else if (normalized.keyword) {
+      scored.sort((a, b) => b.score - a.score);
     }
 
-    return products.slice(0, normalized.limit);
+    return scored.slice(0, normalized.limit).map(entry => entry.product);
   }
 
   async function getProductById(id) {
@@ -427,9 +446,20 @@ function createChatProductAdapter({ productModel = require('./models/productMode
       productModel.getProductById(normalizedId)
     );
 
-    return product
-      ? normalizeProduct(product)
-      : null;
+    return product ? normalizeProduct(product) : null;
+  }
+
+  async function findByIdOrSku(idOrSku) {
+    const normalized = normalizeId(idOrSku);
+    const byId = await getProductById(normalized);
+    if (byId) return byId;
+
+    const target = normalized.toUpperCase();
+    const rows = await getAllProducts();
+    const matched = rows.find(row =>
+      typeof row?.sku === 'string' && row.sku.trim().toUpperCase() === target
+    );
+    return matched ? normalizeProduct(matched) : null;
   }
 
   async function calculateTotal(items, options = {}) {
@@ -450,15 +480,9 @@ function createChatProductAdapter({ productModel = require('./models/productMode
         }
       }
 
-      const quantity = item.quantity === undefined
-        ? 1
-        : item.quantity;
+      const quantity = item.quantity === undefined ? 1 : item.quantity;
 
-      if (
-        !Number.isSafeInteger(quantity) ||
-        quantity < 1 ||
-        quantity > MAX_QUANTITY
-      ) {
+      if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > MAX_QUANTITY) {
         fail('INVALID_INPUT', `Invalid quantity at items[${index}]`);
       }
 
@@ -469,15 +493,10 @@ function createChatProductAdapter({ productModel = require('./models/productMode
     });
 
     const seen = new Set();
-
     for (const item of normalizedItems) {
       if (seen.has(item.id)) {
-        fail(
-          'DUPLICATE_PRODUCT_ID',
-          'Duplicate product IDs are not allowed'
-        );
+        fail('DUPLICATE_PRODUCT_ID', 'Duplicate product IDs are not allowed');
       }
-
       seen.add(item.id);
     }
 
@@ -490,31 +509,21 @@ function createChatProductAdapter({ productModel = require('./models/productMode
     }
 
     const maxBudget =
-      options.maxBudget === undefined ||
-      options.maxBudget === null
+      options.maxBudget === undefined || options.maxBudget === null
         ? null
         : normalizePrice(options.maxBudget, 'maxBudget');
 
     const products = await callModel(() =>
-      Promise.all(
-        normalizedItems.map(item =>
-          productModel.getProductById(item.id)
-        )
-      )
+      Promise.all(normalizedItems.map(item => productModel.getProductById(item.id)))
     );
 
     const pricesById = new Map();
 
     for (let index = 0; index < products.length; index += 1) {
       if (!products[index]) {
-        fail(
-          'PRODUCT_NOT_FOUND',
-          `Product not found: ${normalizedItems[index].id}`
-        );
+        fail('PRODUCT_NOT_FOUND', `Product not found: ${normalizedItems[index].id}`);
       }
-
       const product = normalizeProduct(products[index]);
-
       pricesById.set(product.id, product.effectivePrice);
     }
 
@@ -523,30 +532,16 @@ function createChatProductAdapter({ productModel = require('./models/productMode
       const lineTotal = unitPrice * quantity;
 
       if (!Number.isSafeInteger(lineTotal)) {
-        fail(
-          'INVALID_PRODUCT_DATA',
-          'Product total exceeds supported range'
-        );
+        fail('INVALID_PRODUCT_DATA', 'Product total exceeds supported range');
       }
 
-      return {
-        id,
-        quantity,
-        unitPrice,
-        lineTotal
-      };
+      return { id, quantity, unitPrice, lineTotal };
     });
 
-    const total = lineItems.reduce(
-      (sum, item) => sum + item.lineTotal,
-      0
-    );
+    const total = lineItems.reduce((sum, item) => sum + item.lineTotal, 0);
 
     if (!Number.isSafeInteger(total)) {
-      fail(
-        'INVALID_PRODUCT_DATA',
-        'Product total exceeds supported range'
-      );
+      fail('INVALID_PRODUCT_DATA', 'Product total exceeds supported range');
     }
 
     return {
@@ -558,8 +553,10 @@ function createChatProductAdapter({ productModel = require('./models/productMode
   }
 
   return {
+    listCatalog,
     searchProducts,
     getProductById,
+    findByIdOrSku,
     calculateTotal
   };
 }

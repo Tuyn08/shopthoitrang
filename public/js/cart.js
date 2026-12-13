@@ -48,7 +48,7 @@
       .join('');
 
     const subtotal = getSubtotal(cart);
-    const stdCost = subtotal >= 500000 || subtotal === 0 ? 0 : 25000;
+    const stdCost = 0;
     checkout.shippingCost = checkout.shippingType === 'express' ? 30000 : stdCost;
 
     const stdLabel = document.getElementById('label-standard-ship');
@@ -160,6 +160,23 @@
     renderSummary();
   }
 
+  function submitSePayForm(checkoutUrl, fields) {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = checkoutUrl;
+    form.style.display = 'none';
+    for (const [key, val] of Object.entries(fields || {})) {
+      if (val === undefined || val === null) continue;
+      const input = document.createElement('input');
+      input.type = 'hidden';
+      input.name = key;
+      input.value = String(val);
+      form.appendChild(input);
+    }
+    document.body.appendChild(form);
+    form.submit();
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const citySelect = document.getElementById('checkout-city');
     if (citySelect) {
@@ -194,15 +211,7 @@
 
     document.getElementById('shipping-info-form')?.addEventListener('submit', (e) => {
       e.preventDefault();
-      const cart = window.DVT.getCart();
-      const subtotal = getSubtotal(cart);
-      const total = Math.max(0, subtotal + checkout.shippingCost - checkout.discountValue);
       checkout.tempOrderCode = `DVT${Math.floor(100000 + Math.random() * 900000)}`;
-
-      document.getElementById('checkout-qr-img').src =
-        `https://img.vietqr.io/image/vietcombank-0123456789-compact2.jpg?amount=${total}&addInfo=${checkout.tempOrderCode}&accountName=DEP%20VA%20THOM%20BOUTIQUE`;
-      document.getElementById('checkout-qr-memo').innerText = checkout.tempOrderCode;
-
       checkout.step = 3;
       renderCart();
     });
@@ -281,7 +290,17 @@
 
         window.DVT.saveCart([]);
 
-        if (order.paymentMethod === 'BANK') {
+        if (order.paymentMethod === 'SEPAY') {
+          try {
+            const sepayRes = await window.DVT.apiRequest('/api/payments/sepay/create', {
+              method: 'POST',
+              body: JSON.stringify({ orderCode: order.code, paymentMethod: 'BANK_TRANSFER' }),
+            });
+            if (sepayRes.checkoutUrl && sepayRes.fields) {
+              submitSePayForm(sepayRes.checkoutUrl, sepayRes.fields);
+              return;
+            }
+          } catch {}
           window.location.href = `/payment/${encodeURIComponent(order.code)}`;
           return;
         }
@@ -292,7 +311,10 @@
           trackLink.href = `/track-order?code=${encodeURIComponent(order.code)}&contact=${encodeURIComponent(order.phone)}`;
         }
 
-        const payText = order.paymentMethod === 'BANK' ? 'Chuyển khoản ngân hàng (QR Code)' : 'Thanh toán khi nhận hàng (COD)';
+        const payText =
+          order.paymentMethod === 'SEPAY'
+            ? 'Cổng thanh toán SePay (VietQR)'
+            : 'Thanh toán khi nhận hàng (COD)';
         document.getElementById('success-order-details').innerHTML = `
           <div style="margin-top: 15px; text-align: left; background-color: var(--light); padding: 18px; border-radius: var(--radius-md); border: 1px dashed var(--border);">
             <h5 style="font-family: var(--font-title); font-size: 1.1rem; margin-bottom: 12px; color: var(--dark); border-bottom: 1px solid var(--border); padding-bottom: 8px;">Thông Tin Nhận Hàng & Thanh Toán:</h5>

@@ -313,6 +313,12 @@ ul, ol {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
+  column-gap: 16px;
+}
+
+.header-container > .flex-center {
+  justify-content: flex-start;
+  min-width: 0;
 }
 
 .nav-links {
@@ -2458,7 +2464,7 @@ ul, ol {
   }
 
   .header-container {
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: 1fr auto 1fr;
   }
 
   .nav-links {
@@ -3153,19 +3159,70 @@ a {
   transition: width 220ms var(--ease-out);
 }
 
+.logo-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  justify-self: center;
+  text-align: center;
+  padding: 4px 12px;
+}
+
 .logo-svg {
-  height: 36px;
-  margin-bottom: 2px;
+  display: block;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 2px;
+  flex-shrink: 0;
 }
 
 .logo-text {
-  font-size: 1.48rem;
-  letter-spacing: 0.14em;
+  --logo-ls: 0.14em;
+  display: inline-grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: baseline;
+  column-gap: 0.3em;
+  white-space: nowrap;
+  font-size: 1.42rem;
+  line-height: 1.08;
+  letter-spacing: var(--logo-ls);
+}
+
+.logo-text-left {
+  text-align: right;
+  margin-right: calc(var(--logo-ls) * -1);
+}
+
+.logo-text-amp {
+  text-align: center;
+  letter-spacing: 0;
+}
+
+.logo-text-right {
+  text-align: left;
 }
 
 .logo-sub {
-  font-size: 0.6rem;
-  letter-spacing: 0.36em;
+  display: block;
+  text-align: center;
+  white-space: nowrap;
+  font-size: 0.58rem;
+  line-height: 1.2;
+  letter-spacing: 0.42em;
+  padding-left: 0.42em;
+  margin-top: 3px;
+}
+
+@media (max-width: 1200px) and (min-width: 1025px) {
+  .nav-links {
+    gap: 16px;
+  }
+
+  .nav-link {
+    font-size: 0.74rem;
+    letter-spacing: 0.08em;
+  }
 }
 
 .header-actions {
@@ -3788,6 +3845,27 @@ a {
 
   .announcement-dot {
     display: none;
+  }
+
+  .logo-wrap {
+    padding: 4px;
+  }
+
+  .logo-svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .logo-text {
+    --logo-ls: 0.1em;
+    font-size: 1.05rem;
+    column-gap: 0.24em;
+  }
+
+  .logo-sub {
+    font-size: 0.5rem;
+    letter-spacing: 0.32em;
+    padding-left: 0.32em;
   }
 }
 

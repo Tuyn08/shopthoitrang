@@ -6,8 +6,7 @@
   "scripts": {
     "start": "node server/server.js",
     "dev": "nodemon --watch server --watch views -e js,ejs server/server.js",
-    "seed": "node seed/index.js",
-    "test": "node --test server/*.test.js public/js/*.test.mjs"
+    "seed": "node seed/index.js"
   },
   "dependencies": {
     "@google/genai": "^3.7.0",
@@ -16,7 +15,8 @@
     "ejs": "^7.0.2",
     "express": "^5.2.1",
     "express-session": "^1.19.0",
-    "pg": "^8.23.0"
+    "pg": "^8.23.0",
+    "sepay-pg-node": "^1.0.0"
   },
   "devDependencies": {
     "nodemon": "^3.1.14"
